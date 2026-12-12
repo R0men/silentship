@@ -7,6 +7,7 @@ import {
   isComplete,
   isNewer,
   keepSnapshot,
+  PENDING_ABSENT_MS,
   planFile,
   tallySamples,
 } from "../src/pipeline/rollouts.js";
@@ -184,9 +185,39 @@ describe("planFile", () => {
     expect(run(after, [ok(OLD), ok(NEW)]).stale).toBe(1);
   });
 
-  it("tracks a file disappearing as a removal rollout", () => {
-    const { creates } = run(stableState, [notModified, missing]);
-    expect(creates[0]).toMatchObject({ fromSha: "old", toSha: null, share: 0.5 });
+  it("tracks a file disappearing as a removal rollout once the next run sees the 404 again", () => {
+    const first = run(stableState, [notModified, missing]);
+    expect(first.creates).toEqual([]);
+    expect(first.state.pendingAbsent).toMatchObject({ at: now, share: 0.5 });
+
+    const later = new Date(now.getTime() + 10 * 60_000);
+    const second = run(first.state, [missing, missing], [], later);
+    expect(second.creates[0]).toMatchObject({ fromSha: "old", toSha: null, share: 1, prior: { at: now, share: 0.5 } });
+    expect(second.state.pendingAbsent).toBeNull();
+  });
+
+  it("a one-run 404 on a few samples creates no rollout and is forgotten when the file is served again", () => {
+    // 2026-12-11: 1 of 8 samples of powerpoint-win32-16.01.js answered 404, the next run served it everywhere.
+    const first = run(stableState, [...Array(7).fill(notModified), missing]);
+    expect(first.creates).toEqual([]);
+    const second = run(first.state, Array(8).fill(notModified), [], new Date(now.getTime() + 10 * 60_000));
+    expect(second.creates).toEqual([]);
+    expect(second.state.pendingAbsent).toBeNull();
+    // A later stray 404 starts over instead of confirming the old one.
+    const third = run(second.state, [...Array(7).fill(notModified), missing], [], new Date(now.getTime() + 20 * 60_000));
+    expect(third.creates).toEqual([]);
+  });
+
+  it("a first 404 sighting older than PENDING_ABSENT_MS does not confirm a removal", () => {
+    const first = run(stableState, [notModified, missing]);
+    const late = new Date(now.getTime() + PENDING_ABSENT_MS + 1);
+    const second = run(first.state, [notModified, missing], [], late);
+    expect(second.creates).toEqual([]);
+    expect(second.state.pendingAbsent).toMatchObject({ at: late });
+  });
+
+  it("a new version is still a rollout from its first run", () => {
+    expect(run(stableState, [notModified, ok(NEW)]).creates[0]).toMatchObject({ toSha: "new", prior: null });
   });
 
   it("marks a rollout abandoned after a day without samples, and revives it if it returns", () => {

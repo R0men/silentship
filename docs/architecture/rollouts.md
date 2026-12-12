@@ -18,6 +18,13 @@ Code: pure functions `tallySamples` and `planFile` in `backend/src/pipeline/roll
 - A new sha **newer** than the stable one (build first, then `Last-Modified`) → a new rollout, archiving,
   API diff.
 - An older or already retired (`retiredShas`) sha → a stale edge: counted as `stale`, no rollout is created.
+- A **404 for a file whose stable version is present** becomes a removal rollout only when the next run sees the
+  404 again. The first sighting waits in the file state as `pendingAbsent` (`{ at, share, edges }`); a run that
+  sees the file everywhere clears it, and a sighting older than `PENDING_ABSENT_MS` (2 h, a run was missed) does
+  not count. Edges answer a stray 404 for one or two of eight samples and serve the file again a run later:
+  2026-11-22…12-11 gave 14 such one-sample rollouts, every one abandoned. A confirmed removal is dated from its
+  first sighting and carries it in its history, so it is confirmed (`CONFIRM_RUNS`) as soon as it is created.
+  The single-run sighting itself stays in `snapshots` (a run with two variants is always kept).
 - 100% in `COMPLETE_RUNS` (6) runs in a row on at least `COMPLETE_EDGES` (12) different edges, or in
   `COMPLETE_MAX_RUNS` (36) runs in a row whatever the edge count → `complete`. All samples of a run can land on one
   edge, so runs alone prove little: under the earlier rule (3 runs) 218 of 228 completions had seen fewer than 8

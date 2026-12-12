@@ -22,10 +22,13 @@ Order: **4** next, the rest as signals come in.
 
 For an add-in developer a run where most edges answer 404 for a host file is a real outage, however short:
 on 2026-10-15 at 16:16 UTC five of eight edges returned 404 for `onenote-winrt-16.00.js` (OneNote on
-Windows), and the next run served it again. Its per-run samples leave MongoDB around 2026-11-14 (TTL 30 days); the nightly backup keeps them in `snapshots/2026-10-15.jsonl.gz` if it first runs with that step before then (`../SETUP.md`, "Backups"). Today such a sighting is a rollout that is never confirmed and
-is abandoned after 24 h without an alert and is hidden on the site (`docs/architecture/alerts.md`). Plan:
+Windows), and the next run served it again. Its per-run samples leave MongoDB around 2026-11-14 (TTL 30 days); the nightly backup keeps them in `snapshots/2026-10-15.jsonl.gz` if it first runs with that step before then (`../SETUP.md`, "Backups"). Today a one-run 404 creates no rollout at all (a removal needs
+the 404 in two runs in a row, `pendingAbsent` in `docs/architecture/rollouts.md`); a one-run new sha is a rollout
+that is never confirmed, is abandoned after 24 h without an alert and is hidden on the site
+(`docs/architecture/alerts.md`). The evidence of a one-run 404 is only in `snapshots`. Plan:
 
-- Detect it from data we already have: a removal (or a new sha) seen in exactly one run, or 404 / 5xx on
+- Detect it from data we already have: a `pendingAbsent` that is cleared unconfirmed (or a new sha seen in
+  exactly one run), or 404 / 5xx on
   ≥ 50% of a file's samples while the stable version keeps being served.
 - Show it on the site as its own event, e.g. "CDN incident: onenote-winrt-16.00.js 404 on 5/8 edges,
   16:16 UTC, ~10 min", with edge IPs and locations from `snapshots`; list it in RSS and `llms.txt`.

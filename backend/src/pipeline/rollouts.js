@@ -31,6 +31,13 @@ export const ABANDON_MS = 24 * 3600_000;
  * see docs/tasks/PLAN.md.
  */
 export const CONFIRM_RUNS = 2;
+/**
+ * A removal (404 for a file whose stable version is present) becomes a rollout only when the next run sees the
+ * 404 again. Edges answer a stray 404 for one or two of eight samples and serve the file again a run later
+ * (2026-11-22…12-11: 14 such sightings, every one abandoned); the first sighting waits in the file state as
+ * `pendingAbsent`. A pending sighting older than this does not count: a run in between was missed.
+ */
+export const PENDING_ABSENT_MS = 2 * 3600_000;
 /** How many share points to keep per rollout for the history chart. */
 export const HISTORY_LIMIT = 300;
 /** Runs averaged for the displayed share: with ~8 samples a single run swings by 12.5% steps. */
@@ -113,7 +120,8 @@ function pickNewest(variants) {
 
 /**
  * Decide what one run's samples mean for a file.
- * @param state     fileState doc or null on first sight: { stableSha, stableBuild, stableLM, retiredShas }
+ * @param state     fileState doc or null on first sight:
+ *                  { stableSha, stableBuild, stableLM, retiredShas, pendingAbsent: { at, share, edges } | null }
  * @param tally     result of tallySamples
  * @param rollouts  this file's rollouts that are still `rolling`
  * @param bootstrap the channel's first run (no file has a stable version yet): record what the CDN serves
@@ -139,6 +147,9 @@ export function planFile({ state, tally, rollouts, now, bootstrap = false }) {
   } else {
     next = { ...state, retiredShas: [...(state.retiredShas ?? [])] };
   }
+  // Only the run right after a first 404 sighting can confirm it; any other outcome below clears it.
+  const pending = next.pendingAbsent ?? null;
+  next.pendingAbsent = null;
 
   // Keep the conditional-request floor at the latest Last-Modified any edge reports for stable content.
   const stableVariant = variants.get(keyOf(next.stableSha));
@@ -165,6 +176,9 @@ export function planFile({ state, tally, rollouts, now, bootstrap = false }) {
       stale += v.count;
     } else if (!isNewer(v, stableRef)) {
       stale += v.count; // an edge that never got the current version
+    } else if (v.sha === null && !(pending && now - new Date(pending.at) <= PENDING_ABSENT_MS)) {
+      // A first 404 sighting: wait for the next run before calling it a removal.
+      next.pendingAbsent = { at: now, share, edges: [...v.edges] };
     } else {
       creates.push({
         fromSha: next.stableSha,
@@ -176,6 +190,8 @@ export function planFile({ state, tally, rollouts, now, bootstrap = false }) {
         samples,
         body: v.body,
         edges: [...v.edges],
+        // A confirmed removal starts at its first sighting, which also counts towards CONFIRM_RUNS.
+        prior: v.sha === null ? pending : null,
       });
     }
   }

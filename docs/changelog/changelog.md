@@ -25,6 +25,9 @@
 
 ## History
 
+- **2026-12-12** — [2026-12-12.md](2026-12-12.md)
+  - `[Bug Fix]` A 404 seen in only one run no longer creates a removal rollout; a removal needs two runs in a row
+
 - **2026-11-25** — [2026-11-25.md](2026-11-25.md)
   - `[Feature]` `/reference` filters by application (Excel, Word, PowerPoint, Outlook, OneNote, Visio, Common API)
   - `[Feature]` Alerts only for the applications a subscriber chooses, several at once

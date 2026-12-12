@@ -258,6 +258,10 @@ export async function runChannel(channel, archive) {
 
     // 6. Persist.
     for (const { entry, create: c, analysis, loader } of createdDocs) {
+      // A removal confirmed in this run carries its first sighting (the previous run) as `prior`.
+      const sightings = [...(c.prior ? [{ at: c.prior.at, share: c.prior.share }] : []), { at: now, share: c.share }];
+      const fullRuns = c.share >= 1 ? (c.prior?.share >= 1 ? 2 : 1) : 0;
+      const edges = [...new Set([...(c.prior?.edges ?? []), ...c.edges])];
       const doc = {
         channel,
         region,
@@ -273,15 +277,15 @@ export async function runChannel(channel, archive) {
         group: groupKey({ ...c, path: entry.path }),
         status: "rolling",
         share: c.share,
-        recentShare: c.share,
-        peakShare: c.share,
+        recentShare: sightings.reduce((n, h) => n + h.share, 0) / sightings.length,
+        peakShare: Math.max(...sightings.map((h) => h.share)),
         samples: c.samples,
-        fullRuns: c.share >= 1 ? 1 : 0,
-        fullEdges: c.share >= 1 ? c.edges : [],
+        fullRuns,
+        fullEdges: fullRuns === 2 ? edges : c.share >= 1 ? c.edges : [],
         zeroSince: null,
-        history: [{ at: now, share: c.share }],
-        edges: c.edges,
-        firstSeenAt: now,
+        history: sightings,
+        edges,
+        firstSeenAt: c.prior?.at ?? now,
         lastSeenAt: now,
         completedAt: null,
         severity: analysis.severity,
@@ -342,6 +346,7 @@ export async function runChannel(channel, archive) {
               stableBuild: plan.state.stableBuild,
               stableLM: plan.state.stableLM,
               retiredShas: plan.state.retiredShas,
+              pendingAbsent: plan.state.pendingAbsent ?? null,
               role: entry.role,
               hostType: entry.hostType ?? null,
               ...(stableLoader && {
