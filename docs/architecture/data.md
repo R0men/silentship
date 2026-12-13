@@ -28,7 +28,8 @@ Microsoft's code (`TECH.md` §3). `/data` is in this repository's `.gitignore`.
 
 ```
 blobs/ab/<sha256>                    raw content, content-addressed (shared by channels and regions)
-surfaces/v2/<key>.json               reflection cache { surface, error }; key = sha or sha@loaderSha12
+surfaces/v3/<key>.json               reflection cache { surface, error }; key = sha, sha@loaderSha12, or for
+                                     Outlook sha@loaderSha12+outlook-<platform>-<stringsSha12>
 <channel>/<region>/formatted/<file>  prettier version of the newest content, so `git log -p` reads as a changelog
 ```
 

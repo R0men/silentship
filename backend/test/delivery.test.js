@@ -201,6 +201,107 @@ describe("alert delivery", () => {
   });
 });
 
+describe("Outlook API changes in email (OUTLOOK_ALERTS)", () => {
+  let config;
+  beforeAll(async () => {
+    ({ config } = await import("../src/config.js"));
+  });
+  afterAll(() => {
+    config.outlookAlerts = "off";
+  });
+
+  const outlookChange = { path: "Office.MessageCompose.subject.setAsync", kind: "bodyChanged", severity: "medium", apiStatus: "ga" };
+  const addOutlook = (firstMin, changes = [outlookChange]) =>
+    addRollout("outlook-web-16.01.js", firstMin, changes, { severity: "medium", hostType: "outlook", role: "host" });
+  const emails = () => sent.filter((m) => m.transport === "email");
+
+  it("off (the default): no subscriber hears of them; Slack still does", async () => {
+    config.outlookAlerts = "off";
+    await addOutlook(0);
+    await alerts.notifyPending(20, at(60));
+    expect(emails()).toEqual([]);
+    expect(sent.find((m) => m.transport === "slack").text).toContain("Office.MessageCompose.subject.setAsync");
+  });
+
+  it("off: a build with other changes is emailed as if Outlook had none", async () => {
+    config.outlookAlerts = "off";
+    await addRollout("excel-web-16.00.js", 0, [{ path: "Excel.Range.bar", kind: "added", severity: "low" }]);
+    await addOutlook(0);
+    await alerts.notifyPending(20, at(60));
+    const [email] = emails();
+    expect(email.subject).toBe("[low] Office.js beta: build 16.0.3 rolling out — 1 API change");
+    expect(email.text).toContain("Excel.Range.bar");
+    expect(email.text).not.toContain("MessageCompose");
+    expect(email.html).not.toContain("MessageCompose");
+  });
+
+  it("off: a later batch of an alerted build that brings only Outlook changes sends no update", async () => {
+    config.outlookAlerts = "off";
+    await addRollout("excel-web-16.00.js", 0, [{ path: "Excel.Range.bar", kind: "added", severity: "low" }]);
+    await alerts.notifyPending(20, at(60));
+    expect(emails()).toHaveLength(1);
+    sent.length = 0;
+    await addOutlook(80);
+    await alerts.notifyPending(20, at(140));
+    expect(emails()).toEqual([]);
+  });
+
+  it("off: a subscriber who chose only Outlook gets nothing", async () => {
+    config.outlookAlerts = "off";
+    await col.subscribers.updateOne({ token: "tok" }, { $set: { apps: ["Outlook"] } });
+    await addOutlook(0);
+    await alerts.notifyPending(20, at(60));
+    expect(emails()).toEqual([]);
+  });
+
+  it("a list of addresses: only those subscribers get them", async () => {
+    config.outlookAlerts = "Tester@Example.test";
+    await col.subscribers.insertOne({
+      email: "tester@example.test",
+      token: "tok2",
+      confirmedAt: at(0),
+      unsubscribedAt: null,
+      minSeverity: "low",
+      channels: ["beta"],
+      watchItems: [],
+    });
+    await addOutlook(0);
+    await alerts.notifyPending(20, at(60));
+    expect(emails().map((m) => m.to)).toEqual(["tester@example.test"]);
+    expect(emails()[0].subject).toBe("[medium] Office.js beta: build 16.0.3 rolling out — 1 API change");
+  });
+
+  it("on: everyone gets them", async () => {
+    config.outlookAlerts = "on";
+    await addOutlook(0);
+    await alerts.notifyPending(20, at(60));
+    expect(emails().map((m) => m.to)).toEqual(["dev@example.test"]);
+    expect(emails()[0].text).toContain("Office.MessageCompose.subject.setAsync");
+  });
+
+  it("outlookEmailAllowed reads off, on and address lists", () => {
+    const sub = { email: "a@x.test" };
+    config.outlookAlerts = "off";
+    expect(alerts.outlookEmailAllowed(sub)).toBe(false); // the setting itself
+    expect(alerts.outlookEmailAllowed(sub, "off")).toBe(false);
+    expect(alerts.outlookEmailAllowed(sub, "")).toBe(false);
+    expect(alerts.outlookEmailAllowed(sub, "ON")).toBe(true);
+    expect(alerts.outlookEmailAllowed(sub, "b@x.test, A@x.test")).toBe(true);
+    expect(alerts.outlookEmailAllowed(sub, "b@x.test")).toBe(false);
+  });
+
+  it("withoutOutlookApi keeps a removed Outlook file as it is", () => {
+    const [kept, held, excel] = alerts.withoutOutlookApi([
+      { path: "outlook-ios-16.00.js", toSha: null, severity: "high", apiChanges: [] },
+      { path: "outlook-ios-16.00.js", toSha: "s", severity: "medium", apiChanges: [outlookChange] },
+      { path: "excel-ios-16.00.js", toSha: "s", severity: "medium", apiChanges: [{ path: "Excel.X" }] },
+    ]);
+    expect(kept.severity).toBe("high");
+    expect(held).toMatchObject({ severity: "low", apiChanges: [] });
+    expect(excel.apiChanges).toHaveLength(1);
+  });
+});
+
 describe("OneCDN channels", () => {
   const removed = [{ path: "Excel.Range.foo", kind: "removed", severity: "high" }];
   const emails = () => sent.filter((m) => m.transport === "email");

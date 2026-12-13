@@ -196,7 +196,9 @@ export default function Settings() {
           <legend>Applications</legend>
           <p className="fineprint settings-lead">
             Only hear about API changes in the applications your add-in runs in. Outlook covers{" "}
-            <code>Office.context.mailbox</code> and <code>Office.MailboxEnums</code>; Common API is the rest of{" "}
+            <code>Office.context.mailbox</code>, its items (<code>Office.MessageRead</code>,{" "}
+            <code>Office.MessageCompose</code>, <code>Office.AppointmentRead</code>,{" "}
+            <code>Office.AppointmentCompose</code>) and <code>Office.MailboxEnums</code>; Common API is the rest of{" "}
             <code>Office</code> and <code>OfficeExtension</code>, shared by every application.
           </p>
           <div className="settings-apps">

@@ -57,6 +57,41 @@ export function groupConfirmed(rollouts) {
 }
 
 /**
+ * Outlook's API is reflected since 2026-12 (api-surface.md, "Outlook: init-time API"). Until the operator lets it
+ * out, its changes stay off subscribers' email: OUTLOOK_ALERTS `off` (the default) holds them for everyone, `on`
+ * for no one, and a list of addresses lets only those subscribers have them (a test inbox).
+ */
+export function outlookEmailAllowed(sub, setting = config.outlookAlerts) {
+  const value = String(setting ?? "off").trim().toLowerCase();
+  if (value === "on") return true;
+  if (value === "off" || value === "") return false;
+  const allowed = value.split(",").map((a) => a.trim()).filter(Boolean);
+  return allowed.includes(String(sub?.email ?? "").toLowerCase());
+}
+
+const isOutlookFile = (path) => hostTypeOf(path ?? "") === "outlook";
+
+/**
+ * The rollouts as an email reports them while Outlook is held: an Outlook host file's new version carries no
+ * API changes and is Low, exactly what it was before its API was reflected. A removed file stays as it is.
+ */
+export function withoutOutlookApi(rollouts) {
+  return rollouts.map((r) =>
+    isOutlookFile(r.path) && r.toSha !== null ? { ...r, apiChanges: [], severity: "low", apiChangeCount: 0 } : r,
+  );
+}
+
+/** Whether holding Outlook back changes anything about these rollouts. */
+const touchesOutlook = (rollouts) =>
+  rollouts.some((r) => isOutlookFile(r.path) && r.toSha !== null && (r.apiChanges?.length || r.severity !== "low"));
+
+/** The group as subscribers' email sees it: `full` for those allowed Outlook, `held` for the rest. */
+async function emailContexts(channel, group, rollouts, full) {
+  const held = touchesOutlook(rollouts) ? await groupContext(channel, group, withoutOutlookApi(rollouts)) : full;
+  return (sub) => (outlookEmailAllowed(sub) ? full : held);
+}
+
+/**
  * Whether a rollout deserves an email to a subscriber without a watchlist: a new build that changed no
  * public API is noise for add-in developers. High (e.g. a removed file) and a loader-flags-changed event
  * always count. Slack still gets it (unless a OneCDN duplicate, see alertsFromChannel).
@@ -385,9 +420,11 @@ async function notifyGroup(channel, group, rollouts) {
     (await deliveries.distinct("subscriberId", { kind: "rollout", channel, group, transport: "email" })).map(String),
   );
   const subscribers = fromHere ? await activeSubscribers(channel) : [];
+  const contextFor = await emailContexts(channel, group, rollouts, ctx);
   for (const sub of subscribers) {
     const filter = filterOf(sub);
-    const relevant = filter.pick(ctx.changes);
+    const mail = contextFor(sub);
+    const relevant = filter.pick(mail.changes);
     // "Update" in the subject only for those who got the first email; once the group was alerted on, every
     // later email carries only changes not sent before (also to someone who subscribed in between, and for
     // groups alerted before the delivery queue existed, which have no rows to tell who got what).
@@ -402,8 +439,8 @@ async function notifyGroup(channel, group, rollouts) {
       // With a watchlist or chosen applications only matching API changes count; without them, any rollout
       // that changed the API. A loader-flags-changed event concerns every add-in, filter or not.
       if (filter.narrowed && relevant.length === 0 && !ctx.flagsChanged) continue;
-      if (!filter.narrowed && !emailWorthy(ctx)) continue;
-      severity = filter.narrowed && !ctx.flagsChanged ? maxSeverity(relevant.map((c) => c.severity)) : ctx.severity;
+      if (!filter.narrowed && !emailWorthy(mail)) continue;
+      severity = filter.narrowed && !ctx.flagsChanged ? maxSeverity(relevant.map((c) => c.severity)) : mail.severity;
     }
     if (SEVERITY_RANK[severity] < SEVERITY_RANK[sub.minSeverity ?? "low"]) continue;
 
@@ -415,7 +452,7 @@ async function notifyGroup(channel, group, rollouts) {
       to: sub.email,
       message: {
         headers: unsubscribeHeaders(unsubscribe),
-        ...renderAlert(ctx, { changes, severity, unsubscribe, watched: filter.watched, apps: filter.apps, update }),
+        ...renderAlert(mail, { changes, severity, unsubscribe, watched: filter.watched, apps: filter.apps, update }),
       },
     });
   }
@@ -480,12 +517,14 @@ async function notifyRollback(channel, group, items) {
     ? [{ ...base, transport: "slack", subscriberId: null, message: { text: [line, ctx.url].join("\n") } }]
     : [];
   const subscribers = fromHere ? await activeSubscribers(channel) : [];
+  const contextFor = await emailContexts(channel, group, items, ctx);
   for (const sub of subscribers) {
     const filter = filterOf(sub);
-    const relevant = filter.pick(ctx.changes);
+    const mail = contextFor(sub);
+    const relevant = filter.pick(mail.changes);
     if (filter.narrowed && relevant.length === 0) continue;
     const unsubscribe = unsubscribeUrl(sub);
-    const { line: _line, ...email } = renderRollback(ctx, items, {
+    const { line: _line, ...email } = renderRollback(mail, items, {
       changes: relevant,
       unsubscribe,
       watched: filter.watched,

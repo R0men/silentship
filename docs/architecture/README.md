@@ -33,7 +33,7 @@ built — [`seo.md`](seo.md), [`web.md`](web.md).
                 ▼
   rollouts: tally (share of each version) → planFile → create / update / complete
                 │
-  archive (git): blobs/<sha> + surfaces/v2/<key>.json + <channel>/<region>/formatted/<file>
+  archive (git): blobs/<sha> + surfaces/v3/<key>.json + <channel>/<region>/formatted/<file>
                 │
   analysis: surface(from) vs surface(to) in an isolated process → diff → severity
                 │

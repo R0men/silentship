@@ -82,13 +82,25 @@ proves the address.
 
 A subscriber can narrow alerts to the applications their add-in runs in, several at once (`apps`). An API
 path belongs to one application (`appOf`, also the `/reference` filter): its namespace for `Excel`, `Word`,
-`PowerPoint`, `Outlook`, `OneNote`, `Visio`; `Outlook` also for `Office.context.mailbox`, `Office.Mailbox*`
-and `Office.MailboxEnums`; `Common` ("Common API") for the rest — `Office`, `OfficeExtension`, `OfficeCore`,
+`PowerPoint`, `Outlook`, `OneNote`, `Visio`; `Outlook` also for `Office.context.mailbox`, `Office.Mailbox*`,
+`Office.MailboxEnums`, the items (`Office.MessageRead`, `Office.MessageCompose`, `Office.AppointmentRead`,
+`Office.AppointmentCompose`), `Office.cast`, `Office.SeriesTime` and `Office.OutlookBase`; `Common`
+("Common API") for the rest — `Office`, `OfficeExtension`, `OfficeCore`,
 `OSF`. It works like a watchlist and together with one (a change must match both): only API changes in the
 chosen applications count, and the severity is theirs; a rollout with none is not emailed, and neither is a
 High build with no API changes (a removed file). The email heading says "API changes in Excel and Word"
 (the watchlist's heading wins when both are set). Rollbacks follow the same rule; loader-flags-changed goes
 to everyone.
+
+## Outlook changes by email (`OUTLOOK_ALERTS`)
+
+Outlook's API is reflected since 2026-12 (`api-surface.md`, "Outlook: init-time API"). Its changes are on the
+site, in RSS and in Slack at once; email gets them only as `OUTLOOK_ALERTS` allows: `off` (the default) —
+nobody, `on` — every subscriber, or a comma-separated list of subscriber addresses — only those (a test inbox
+for the first real Outlook rollouts). Held back, a subscriber's email is built as if Outlook's API were still
+not reflected (`withoutOutlookApi`): an Outlook host file's new version has no API changes and is Low, so a
+build that changed only Outlook sends nothing (and no "update"), and a mixed build lists only the rest. A
+removed Outlook file stays High, as before. Rollback emails follow the same rule.
 
 ## Watchlist
 

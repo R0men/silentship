@@ -53,6 +53,7 @@ One `.env` at the repository root serves both workspaces; the template is `.env.
 | `LOCALES` | `en-us` | whose `office_strings.js` to track |
 | `WORKER_MAX_MB` | `1024` | heap of the isolated reflection worker |
 | `ALERT_QUIET_MINUTES` | `20` | quiet time in a channel before alerts go out |
+| `OUTLOOK_ALERTS` | `off` | Outlook API changes by email: `off`, `on`, or a comma-separated list of subscriber addresses (`docs/architecture/alerts.md`) |
 | `API_PORT` / `API_HOST` | `4000` / `127.0.0.1` | API address (not `PORT`: Next reads that one) |
 | `TRUST_PROXY` | `loopback` | who may set `X-Forwarded-For` |
 | `HEALTH_STALE_MINUTES` | `20` | threshold for a 503 from `/health` |

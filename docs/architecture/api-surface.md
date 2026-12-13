@@ -36,8 +36,8 @@ gives the exact tree.
    - `namespace` — any other object, recursed into (depth ≤ 8);
    - `value` — a primitive; only its type is kept.
 6. The result is a flat map `path → node` (`Excel.Range.getCell` …), cached in the archive as
-   `surfaces/v2/<sha>[@<loaderSha12>].json` together with any execution error. When reflection changes, bump
-   the cache version (`SURFACE_CACHE` in `run.js`).
+   `surfaces/v3/<sha>[@<loaderSha12>[+outlook-<platform>-<stringsSha12>]].json` together with any execution
+   error. When reflection changes, bump the cache version (`SURFACE_CACHE` in `run.js`; v3: the Outlook init).
 
 **`bodyHash` without minifier noise.** Between builds the minifier renames local variables, so a hash of
 the raw `fn.toString()` would always change. Normalization: tokenize the body with `@babel/parser`, replace
@@ -79,12 +79,53 @@ before traversal every such stub is instantiated once with dummy arguments (`mat
 shared body. If a body is shared by at least 5 members (`GENERIC_MIN_SHARED`), the node is marked `generic`,
 and only its appearance and disappearance are compared, not arity or body.
 
-Result on production (2026-10-14): Excel/Word ≈ 5,000–5,500 paths, PowerPoint/OneNote ≈ 2,000, Visio ≈ 1,500,
-Outlook ≈ 20–45.
+Result on production (2026-10-14): Excel/Word ≈ 5,000–5,500 paths, PowerPoint/OneNote ≈ 2,000, Visio ≈ 1,500;
+Outlook ≈ 430–450 since the init below (2026-12, local archive), 20–45 before it.
 
-**Limitation** (in the spirit of `TECH.md` §0): Outlook's `mailbox` is created only after the host
-initializes, so for Outlook we see classes, enums and DDA method names, but not the full
-`Office.context.mailbox.item` tree.
+## Outlook: init-time API
+
+Excel, Word and PowerPoint define their namespaces when the file loads. Outlook host files do not: the whole
+Outlook module (`MailboxEnums`, `OutlookBase`, `Office.cast.item`, the real `OSF.DDA.OutlookAppOm`, the item
+factories) is defined inside `OSF.InitializationHelper.prototype.loadAppSpecificScriptAndCreateOM`, which only a
+real Outlook host calls. Until 2026-12 reflection saw only the Common API in them (23–45 paths, no error), so
+every Outlook rollout read as "0 API changes".
+
+So for an Outlook host file the worker does what the host would (`runOutlookInit` in `surface.js`):
+
+1. It runs `office_strings.js` between the loader and the host file, as the loader does. The pipeline passes
+   the channel's stable copy for the first `LOCALES` entry, the same for both sides of a diff, so a strings
+   rollout never reads as an Outlook change; it is the only extra file the worker may read. The file fills
+   `Strings` through MicrosoftAjax's `Type.registerNamespace`, and its fallback writes to a misquoted name, so
+   an empty `Strings` is defined first (`STRINGS_PRELUDE`).
+2. After the scripts, it calls the init with a stub `this` and a stub context whose `get_appName()` is the
+   platform's app (`OUTLOOK_APP_NAME`: web → `OutlookWebApp`, win32 and mac → `Outlook`, ios → `OutlookIOS`,
+   android → `OutlookAndroid`). Which files are Outlook and their platform come from the file name in the
+   loader's map (`hostReflection` in `run.js`), never from the code.
+3. It answers the mailbox's request for initial data once (this defines its members, non-configurable), then
+   builds the item of each mode with `initialize({ itemType })`.
+4. The mailbox is reflected as `Office.context.mailbox.*`, without what is ours or not API (`initialData`,
+   our ready callback, `targetWindow` — the sandbox's global — and `item`). The items are reflected under their
+   `@types/office-js` names, `Office.MessageRead`, `Office.AppointmentRead`, `Office.MessageCompose`,
+   `Office.AppointmentCompose` (`itemType` 1, 2, 4, 5), so the catalogue gives them a status and a Mailbox
+   requirement set without a mapping. Each is walked with its own alias map, so a shared object is reflected
+   in full under every name.
+
+All of this runs inside the sandbox (the vm timeout applies) and in the loader-only pass too, so the
+subtraction stays like for like. An init error is recorded like a script error (`outlook init: …`); what it
+defined before failing is still reflected, and `diffReflections` keeps a failure on one side from turning into
+"everything removed" or "everything added".
+
+Checked on the local archive (13 Outlook versions, 2026-12-13): web and win32 452 paths, mac 436, iOS and
+Android 429, about 345 of them GA in the catalogue; two runs of one file give identical JSON; a version diffed
+against itself is empty; consecutive versions differ by a handful of real body changes (e.g.
+`Office.MessageCompose.subject.setAsync`); the 132 other host files and loaders reflect byte-identically to
+before.
+
+**Still invisible:** the 2016 Outlook file (`Outlook specific API library`, 16.0.6807) builds its mailbox
+another way and needs MicrosoftAjax; its init stops on `Type is not defined`, the same error on both sides, so
+it is reflected as before (23 paths). Values that come from the host (the item's subject, the user's address)
+are stub data and only their presence is compared, and native Outlook behaviour is out of reach of any CDN
+monitor (`TECH.md` §0).
 
 ## An incomplete reflection never produces High
 

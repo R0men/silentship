@@ -45,8 +45,9 @@ const everDocumented = (t) => t.builds.some((b) => b.documented);
 
 /**
  * Applications in the order of the filter. A type's `app` comes from the API (backend/src/analysis/apps.js,
- * the same rule as the subscriber's "Applications" setting): host namespaces, Outlook's `Office.Mailbox*`
- * and `Office.context.mailbox`, and "Common" for the rest of Office, OfficeExtension and OfficeCore.
+ * the same rule as the subscriber's "Applications" setting): host namespaces, Outlook's `Office.Mailbox*`,
+ * `Office.context.mailbox` and item types (`Office.MessageRead`, …), and "Common" for the rest of Office,
+ * OfficeExtension and OfficeCore.
  */
 const APP_ORDER = ["Excel", "Word", "PowerPoint", "Outlook", "OneNote", "Visio", "Common"];
 const APP_LABEL = { Common: "Common API" };

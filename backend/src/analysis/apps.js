@@ -1,15 +1,17 @@
 /**
  * The Office application an API path or type belongs to: the /reference filter and the subscriber's
  * "Applications" setting share this rule. Host namespaces are their own application; Outlook's API lives in
- * the Office namespace (`Office.context.mailbox`, `Office.MailboxEnums`); everything else (`Office`,
- * `OfficeExtension`, `OfficeCore`, `OSF`) is the Common API every host shares.
+ * the Office namespace (`Office.context.mailbox`, the items under their type names such as
+ * `Office.MessageRead`, `Office.MailboxEnums`, `Office.cast.item`, `Office.SeriesTime`); everything else
+ * (`Office`, `OfficeExtension`, `OfficeCore`, `OSF`) is the Common API every host shares.
  */
 export const HOST_APPS = ["Excel", "Word", "PowerPoint", "Outlook", "OneNote", "Visio"];
 export const COMMON_APP = "Common";
 /** In display order. */
 export const APPS = [...HOST_APPS, COMMON_APP];
 
-const OUTLOOK = /^Office\.(?:MailboxEnums|Mailbox|context\.mailbox)(?:\.|$)/;
+const OUTLOOK =
+  /^Office\.(?:MailboxEnums|Mailbox|context\.mailbox|(?:Message|Appointment)(?:Read|Compose)|cast|SeriesTime|OutlookBase)(?:\.|$)/;
 
 export function appOf(path) {
   const ns = String(path).split(".")[0];

@@ -86,16 +86,43 @@ async function needsFullRefresh(channel, region) {
 /**
  * Reflect (or read from cache) one stored version as { surface, error }. The error stays with the
  * surface so a diff can tell a partial reflection from a real removal. Bump the cache version whenever
- * reflection changes (v2: metadata-built classes are materialized, generated wrappers flagged).
+ * reflection changes (v2: metadata-built classes are materialized, generated wrappers flagged; v3: Outlook
+ * host files run their init, so the mailbox, its items and MailboxEnums are reflected).
  */
-const SURFACE_CACHE = "surfaces/v2";
+export const SURFACE_CACHE = "surfaces/v3";
 
-async function surfaceOf(archive, sha, role, loaderSha) {
-  const key = role === "host" ? `${sha}@${loaderSha.slice(0, 12)}` : sha;
+/**
+ * How a host file is reflected: an Outlook host file (by its name in the loader's map, never by its code)
+ * runs its init with the channel's stable office_strings.js. Both sides of one diff get the same strings, so
+ * a strings rollout cannot show up as an Outlook API change.
+ */
+export function hostReflection(entry, stringsSha) {
+  if (entry.role !== "host" || entry.hostType?.toLowerCase() !== "outlook") return null;
+  return { outlook: (entry.hostPlatform ?? "").toLowerCase() || "unknown", stringsSha: stringsSha ?? null };
+}
+
+/** Cache key of a reflection: content, plus for a host file the loader and, for Outlook, platform and strings. */
+export function surfaceKey(sha, role, loaderSha, outlook = null) {
+  if (role !== "host") return sha;
+  const base = `${sha}@${loaderSha.slice(0, 12)}`;
+  return outlook ? `${base}+outlook-${outlook.outlook}-${outlook.stringsSha?.slice(0, 12) ?? "nostrings"}` : base;
+}
+
+async function surfaceOf(archive, sha, role, loaderSha, outlook = null) {
+  const key = surfaceKey(sha, role, loaderSha, outlook);
   const cached = await archive.read(`${SURFACE_CACHE}/${key}.json`);
   if (cached) return JSON.parse(cached.toString("utf8"));
   const target =
-    role === "host" ? { loader: archive.blobPath(loaderSha), host: archive.blobPath(sha) } : archive.blobPath(sha);
+    role === "host"
+      ? {
+          loader: archive.blobPath(loaderSha),
+          host: archive.blobPath(sha),
+          ...(outlook && {
+            outlook: outlook.outlook,
+            strings: outlook.stringsSha ? archive.blobPath(outlook.stringsSha) : null,
+          }),
+        }
+      : archive.blobPath(sha);
   const { surface, error } = await extractSurfaceIsolated(target);
   const reflection = { surface, error: error ?? null };
   await archive.write(`${SURFACE_CACHE}/${key}.json`, JSON.stringify(reflection, null, 1) + "\n");
@@ -103,7 +130,7 @@ async function surfaceOf(archive, sha, role, loaderSha) {
 }
 
 /** API diff and severity for a new rollout. */
-async function analyzeRollout(archive, channel, entry, create, loaderSha) {
+async function analyzeRollout(archive, channel, entry, create, loaderSha, stringsSha = null) {
   if (create.toSha === null) return { severity: "high", apiChanges: [] }; // file gone: hosts requesting it break
   if (create.fromSha === null) return { severity: "low", apiChanges: [] }; // new file
   if (entry.role !== "host" && entry.role !== "loader") return { severity: "low", apiChanges: [] };
@@ -113,8 +140,9 @@ async function analyzeRollout(archive, channel, entry, create, loaderSha) {
   }
   try {
     // One worker at a time: each may use up to WORKER_MAX_MB, and small VPSes have little RAM.
-    const before = await surfaceOf(archive, create.fromSha, entry.role, loaderSha);
-    const after = await surfaceOf(archive, create.toSha, entry.role, loaderSha);
+    const outlook = hostReflection(entry, stringsSha);
+    const before = await surfaceOf(archive, create.fromSha, entry.role, loaderSha, outlook);
+    const after = await surfaceOf(archive, create.toSha, entry.role, loaderSha, outlook);
     const { changes: raw, note } = diffReflections(before, after);
     // Renames instead of remove+add pairs; preview and undocumented APIs never above low; a set that is
     // not production on this file's platform one level lower.
@@ -130,6 +158,17 @@ async function analyzeRollout(archive, channel, entry, create, loaderSha) {
     // Low is only "nothing known": the note keeps it from reading as "this build changes nothing".
     return { severity: "low", apiChanges: [], note: "API diff failed; changes in this file are unknown" };
   }
+}
+
+/**
+ * The stable office_strings.js an Outlook init runs with: the first configured locale's, else any locale's
+ * we hold a copy of. null when there is none (the init then stops early and says so in the reflection error).
+ */
+function stableStrings(plans, archive) {
+  const strings = plans.filter((p) => p.entry.role === "strings" && p.plan.state?.stableSha);
+  const first = `${(config.locales[0] ?? "").toLowerCase()}/`;
+  strings.sort((a, b) => Number(b.entry.path.startsWith(first)) - Number(a.entry.path.startsWith(first)));
+  return strings.map((p) => p.plan.state.stableSha).find((sha) => archive.hasBlob(sha)) ?? null;
 }
 
 export const LOADER_FLAGS_CHANGED = "loader-flags-changed";
@@ -233,10 +272,11 @@ export async function runChannel(channel, archive) {
 
     // 5. Analyze new rollouts against the stable loader (after this run's promotions).
     const loaderSha = plans.find((p) => p.entry.path === LOADER_PATH)?.plan.state?.stableSha ?? null;
+    const stringsSha = stableStrings(plans, archive);
     const createdDocs = [];
     for (const { entry, plan } of plans) {
       for (const c of plan.creates) {
-        const analysis = await analyzeRollout(archive, channel, entry, c, loaderSha);
+        const analysis = await analyzeRollout(archive, channel, entry, c, loaderSha, stringsSha);
         const loader = entry.role === "loader" && c.toSha && c.body ? await loaderFacts(archive, c) : null;
         if (loader?.flagsChanged) {
           analysis.severity = "high";

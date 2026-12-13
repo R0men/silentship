@@ -103,4 +103,9 @@ export const config = {
   workerMaxMb: Number(env("WORKER_MAX_MB", "1024")),
   /** Alerts wait until a channel has had no new changes for this long (rollouts trickle across edges). */
   alertQuietMinutes: Number(env("ALERT_QUIET_MINUTES", "20")),
+  /**
+   * Who gets Outlook API changes by email (alerts.js, outlookEmailAllowed): `off` nobody, `on` everyone, or a
+   * comma-separated list of subscriber addresses (a test inbox). The site, RSS and Slack show them regardless.
+   */
+  outlookAlerts: env("OUTLOOK_ALERTS", "off"),
 };

@@ -46,16 +46,33 @@ export function workerReason(stderr) {
   return lines.slice(-12).join(" | ").slice(0, 900) || "no readable error";
 }
 
+/** Worker arguments and the files it may read, for a script path or a host-file target. */
+export function targetArgs(target) {
+  if (typeof target === "string") return { args: [target], files: [target] };
+  const { loader, host, strings = null, outlook = null } = target;
+  if (outlook !== null && !/^[a-z0-9]+$/.test(outlook)) throw new Error(`Not a host platform: ${outlook}`);
+  return {
+    args: [
+      "--host",
+      loader,
+      host,
+      ...(strings ? ["--strings", strings] : []),
+      ...(outlook ? ["--outlook", outlook] : []),
+    ],
+    files: [loader, host, ...(strings ? [strings] : [])],
+  };
+}
+
 /**
  * Run surface extraction in a child process with a memory cap and wall-clock timeout.
- * `target` is a script path, or a host file to execute after the loader.
+ * `target` is a script path, or a host file to execute after the loader: { loader, host }, plus for an
+ * Outlook host file `outlook` (its platform) and `strings` (office_strings.js, the only extra file it may read).
  */
 export function extractSurfaceIsolated(target, { timeoutMs = 90_000, maxOldSpaceMb = config.workerMaxMb } = {}) {
   return new Promise((resolve, reject) => {
     // execArgv is deliberately not inherited: `node --watch` would make the worker watch files and never exit.
-    const targetArgs = typeof target === "string" ? [target] : ["--host", target.loader, target.host];
-    const files = typeof target === "string" ? [target] : [target.loader, target.host];
-    const child = spawn(process.execPath, [...workerArgs(files, maxOldSpaceMb), ...targetArgs], {
+    const { args: argv, files } = targetArgs(target);
+    const child = spawn(process.execPath, [...workerArgs(files, maxOldSpaceMb), ...argv], {
       stdio: ["ignore", "pipe", "pipe"],
       // Windows needs SystemRoot for the C runtime to start; it holds no secrets.
       env: process.platform === "win32" ? { SystemRoot: process.env.SystemRoot } : {},

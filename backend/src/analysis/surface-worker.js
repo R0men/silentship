@@ -4,6 +4,8 @@
  *
  * argv: <file>                       reflect a single script (the loader)
  *       --host <loader> <host-file>  reflect a host file executed after the loader
+ *         [--strings <file>]         office_strings.js, run between the two
+ *         [--outlook <platform>]     an Outlook host file: run its init as an Outlook host would
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -17,5 +19,19 @@ process.on("unhandledRejection", () => {});
 const read = (file) => ({ filename: path.basename(file), source: readFileSync(file, "utf8") });
 
 const args = process.argv.slice(2);
-const result = args[0] === "--host" ? extractHostSurface(read(args[1]), read(args[2])) : extractSurface(args.map(read));
+const option = (name) => {
+  const i = args.indexOf(name);
+  return i > 2 ? args[i + 1] : null;
+};
+
+let result;
+if (args[0] === "--host") {
+  const strings = option("--strings");
+  result = extractHostSurface(read(args[1]), read(args[2]), undefined, {
+    strings: strings ? read(strings) : null,
+    outlook: option("--outlook"),
+  });
+} else {
+  result = extractSurface(args.map(read));
+}
 process.stdout.write(JSON.stringify(result), () => process.exit(0));

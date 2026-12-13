@@ -86,7 +86,10 @@ The loader picks the host file from `_host_Info` (from `window.external.GetHostI
 1. New sha → blob into the archive → prettier version into the archive → `git commit`.
 2. **API-surface diff** — the core: the tree of public namespaces and members (`Office.*`, `Excel.*`,
    `Word.*`, `PowerPoint.*`, `OneNote.*`, `Visio.*`, `Outlook`, DDA method names) with arity, enum values and
-   a hash of the normalized function body. Trees are compared, not text.
+   a hash of the normalized function body. Trees are compared, not text. Outlook host files define their API
+   only when a host initializes them, so the worker runs that init with stub data and reflects
+   `Office.context.mailbox` and the four item types (`docs/architecture/api-surface.md`, "Outlook: init-time
+   API"); their changes reach email only as `OUTLOOK_ALERTS` allows.
 3. **Severity:**
    - `High` — a public GA member disappeared, its type or arity changed, an enum value was removed or changed; a file was deleted; `office.js` changed its security-default flags (`loader-flags-changed`: on legacy this stops loading MicrosoftAjax for every add-in it reaches).
    - `Medium` — the body of a public GA function changed (not its signature). Not for generated `set`/`toJSON`
@@ -148,8 +151,10 @@ Open items in detail — [`docs/tasks/PLAN.md`](docs/tasks/PLAN.md).
 
 ## 5. Technical risks
 
-- **Coverage:** native host breakages are invisible to a CDN monitor (§0). For Outlook, reflection sees
-  classes, enums and DDA method names, but not the full `Office.context.mailbox.item` tree.
+- **Coverage:** native host breakages are invisible to a CDN monitor (§0). For Outlook, reflection sees the
+  mailbox, the four item types and `MailboxEnums` as the host file's init builds them with stub data: what
+  the native host adds or decides (host-specific values, which members a mode really offers on a given client)
+  stays invisible, and the 2016 Outlook file (16.0.6807) is still reflected without its init.
 - **CDN behaviour changes:** the design relies on observed CDN behaviour
   ([`cdn-facts.md`](docs/architecture/cdn-facts.md)). If Microsoft adds ETags, query-based versioning or a
   different provider, the crawler has to follow.

@@ -56,9 +56,14 @@ function ownKeys(obj) {
   }
 }
 
-export function reflectSurface(sandbox, roots = DEFAULT_ROOTS) {
+/**
+ * `extra` are objects reached only through a host's runtime (Outlook's mailbox and items), as [path, value]
+ * pairs. Each is walked with its own alias map, so an object it shares with another root or another extra
+ * is reflected in full under every name instead of as a `ref` whose target depends on traversal order.
+ */
+export function reflectSurface(sandbox, roots = DEFAULT_ROOTS, extra = []) {
   const surface = {};
-  const seen = new WeakMap();
+  let seen = new WeakMap();
   const global = sandbox.context;
 
   const visit = (path, value, depth) => {
@@ -139,6 +144,10 @@ export function reflectSurface(sandbox, roots = DEFAULT_ROOTS) {
     for (const part of dotted.split(".")) cur = cur && typeof cur === "object" ? cur[part] : undefined;
     if (cur && typeof cur === "object") visit(dotted, cur, 0);
   }
+  for (const [path, value] of extra) {
+    seen = new WeakMap();
+    visit(path, value, 0);
+  }
 
   markGeneric(surface);
   const sorted = {};
@@ -204,17 +213,105 @@ export function materializeLazyClasses(sandbox, roots = DEFAULT_ROOTS) {
   return count;
 }
 
+/** The OSF.AppName an Outlook host file is initialized as, by the platform in its file name. */
+export const OUTLOOK_APP_NAME = {
+  web: "OutlookWebApp",
+  win32: "Outlook",
+  mac: "Outlook",
+  ios: "OutlookIOS",
+  android: "OutlookAndroid",
+};
+
+/**
+ * The item an add-in gets in each mode, by the `itemType` of the host's initial data, reflected under its
+ * `@types/office-js` type name so the API catalogue knows its status and requirement set.
+ */
+export const OUTLOOK_ITEMS = [
+  ["Office.MessageRead", 1],
+  ["Office.AppointmentRead", 2],
+  ["Office.MessageCompose", 4],
+  ["Office.AppointmentCompose", 5],
+];
+
+/**
+ * Mailbox members that are not API: what we handed it (stub initial data, our ready callback), the item
+ * (reflected separately under its type names), and the window it talks to (the sandbox's global: thousands
+ * of paths of built-ins).
+ */
+const MAILBOX_SKIP = new Set(["item", "initialData", "appReadyCallback", "targetWindow"]);
+
+/**
+ * Runs inside the sandbox, so the vm timeout covers it. What a real Outlook host does when an add-in starts:
+ * initialize with a context whose app is Outlook (this defines MailboxEnums, OutlookBase, Office.cast and
+ * OSF.DDA.OutlookAppOm), answer the mailbox's request for initial data, then build the item of each mode.
+ */
+const OUTLOOK_INIT = `(function (h) {
+  var helper = typeof OSF === "object" && OSF && OSF.InitializationHelper && OSF.InitializationHelper.prototype;
+  if (!helper || typeof helper.loadAppSpecificScriptAndCreateOM !== "function") return;
+  h.ran = true;
+  var context = h.stub();
+  context.get_appName = function () { return OSF.AppName[h.appName]; };
+  helper.loadAppSpecificScriptAndCreateOM.call(h.stub(), context, function () {}, "");
+  var mailbox = context.appOM;
+  if (!mailbox || typeof mailbox.onInitialDataResponse !== "function") throw new Error("Outlook init built no mailbox");
+  mailbox.onInitialDataResponse(0, { itemType: h.items[0][1] });
+  h.mailbox = mailbox;
+  for (var i = 0; i < h.items.length; i++) {
+    mailbox.initialize({ itemType: h.items[i][1] });
+    h.items[i][2] = mailbox.item;
+  }
+})(__silentshipOutlook);`;
+
+/**
+ * Outlook host files define their whole API (MailboxEnums, the mailbox, the items) inside
+ * `OSF.InitializationHelper.prototype.loadAppSpecificScriptAndCreateOM`, which only a real Outlook host calls.
+ * Call it as one would, with stub context and initial data. Returns the mailbox and the four items as extra
+ * reflection roots, and the error if the init failed (whatever it defined before failing is still reflected).
+ */
+export function runOutlookInit(sandbox, platform) {
+  const h = {
+    stub: () => deepStub(sandbox.stubs),
+    appName: OUTLOOK_APP_NAME[platform] ?? "Outlook",
+    items: OUTLOOK_ITEMS.map(([path, itemType]) => [path, itemType, null]),
+    ran: false,
+    mailbox: null,
+  };
+  sandbox.context.__silentshipOutlook = h;
+  const { error } = runInSandbox(sandbox, OUTLOOK_INIT, "outlook-init");
+  delete sandbox.context.__silentshipOutlook;
+  const extra = [];
+  if (h.mailbox) {
+    const view = {};
+    for (const key of Object.getOwnPropertyNames(h.mailbox)) {
+      if (!MAILBOX_SKIP.has(key)) Object.defineProperty(view, key, Object.getOwnPropertyDescriptor(h.mailbox, key));
+    }
+    extra.push(["Office.context.mailbox", view]);
+  }
+  for (const [path, , item] of h.items) if (item && typeof item === "object") extra.push([path, item]);
+  return { extra, error: error ? `outlook init: ${error}` : null, ran: h.ran };
+}
+
+/**
+ * `Strings` is the namespace office_strings.js fills. The file creates it with MicrosoftAjax's
+ * Type.registerNamespace, and its fallback for pages without MicrosoftAjax writes to a misquoted name
+ * (window['"Strings"']), so without this every Outlook init stops on "Strings is not defined".
+ */
+const STRINGS_PRELUDE = { filename: "strings-prelude", source: "var Strings = {};" };
+
 /**
  * Execute scripts in order (as the loader would) and reflect the resulting API.
  * When a script dies on an unknown browser global, stub that global and start over.
+ * `outlook`: the platform of an Outlook host file (web, win32, mac, ios, android); its init is run as a real
+ * Outlook host would, so the mailbox API exists to be reflected. Decided by the file name, never by the code.
  */
-export function extractSurface(sources, roots) {
+export function extractSurface(sources, roots, { outlook = null } = {}) {
   const extra = new Set();
+  const scripts = outlook ? [STRINGS_PRELUDE, ...sources] : sources;
   for (let attempt = 0; ; attempt++) {
     const sandbox = createSandbox(extra);
     const errors = [];
     let missing;
-    for (const { filename, source } of sources) {
+    for (const { filename, source } of scripts) {
       const { error } = runInSandbox(sandbox, source, filename);
       if (!error) continue;
       errors.push(`${filename}: ${error}`);
@@ -224,9 +321,11 @@ export function extractSurface(sources, roots) {
       extra.add(missing);
       continue;
     }
+    const host = outlook ? runOutlookInit(sandbox, outlook) : { extra: [], error: null };
+    if (host.error) errors.push(host.error);
     const materialized = materializeLazyClasses(sandbox, roots);
     return {
-      surface: reflectSurface(sandbox, roots),
+      surface: reflectSurface(sandbox, roots, host.extra),
       error: errors.length ? errors.join("; ") : null,
       materialized,
     };
@@ -237,11 +336,14 @@ export function extractSurface(sources, roots) {
  * Host files expect the loader to have run first (they call into OSF._OfficeAppFactory etc.),
  * so execute loader + host together. Entries identical to what the loader defines on its own are
  * dropped: they belong to office.js's surface, and keeping them would repeat every loader change
- * once per host file.
+ * once per host file. `strings` (office_strings.js) runs between the two, as the loader loads it, and
+ * `outlook` is passed on to extractSurface; the loader-only pass gets the same, so the subtraction stays
+ * like for like.
  */
-export function extractHostSurface(loader, host, roots) {
-  const own = extractSurface([loader], roots).surface;
-  const combined = extractSurface([loader, host], roots);
+export function extractHostSurface(loader, host, roots, { outlook = null, strings = null } = {}) {
+  const before = strings ? [loader, strings] : [loader];
+  const own = extractSurface(before, roots, { outlook }).surface;
+  const combined = extractSurface([...before, host], roots, { outlook });
   const surface = {};
   for (const [path, node] of Object.entries(combined.surface)) {
     const fromLoader = own[path];

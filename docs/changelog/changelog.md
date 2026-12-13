@@ -17,6 +17,11 @@
 - 🔵 **Daily snapshot files are not yet checked with the real `mongoexport`:** tests use stubs. After the first
   nightly run look at `snapshots/` in `BACKUP_DIR`; it must run before 2026-11-14 to keep the 2026-10-15 incident
   (`../tasks/PLAN.md`, #10).
+- 🔵 **Outlook API changes are held from email** (`OUTLOOK_ALERTS=off`): after the first Outlook rollout looks
+  right on the site, set it to a test address on the server, then to `on`; then answer the user who reported
+  Outlook (`../tasks/PLAN.md` #13).
+- 🔵 **The 2016 Outlook file (16.0.6807) is reflected without its init:** it needs MicrosoftAjax and builds its
+  mailbox another way (`architecture/api-surface.md`, "Outlook: init-time API").
 - 🔵 **The private archive has no copy off the server:** set `ARCHIVE_REMOTE` (`../SETUP.md`, "Backups").
 - 🔵 **OneCDN edge spread:** compare how many distinct edges each endpoint reaches from the server, by the
   `a=` field of `Akamai-Request-BC` (`architecture/cdn-facts.md`); from one home network both landed on the
@@ -30,6 +35,7 @@
 
 - **2026-12-13** — [2026-12-13.md](2026-12-13.md)
   - `[Infra]` A pinned `@babel/parser` major and body-hash corpus guard every stored hash; Dependabot skips its majors
+  - `[Feature]` Outlook's API is reflected: the mailbox and the four item types; Outlook changes held from email until `OUTLOOK_ALERTS` allows
 
 - **2026-12-12** — [2026-12-12.md](2026-12-12.md)
   - `[Bug Fix]` A 404 seen in only one run no longer creates a removal rollout; a removal needs two runs in a row
