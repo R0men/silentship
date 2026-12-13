@@ -36,6 +36,7 @@
 - **2026-12-13** — [2026-12-13.md](2026-12-13.md)
   - `[Infra]` A pinned `@babel/parser` major and body-hash corpus guard every stored hash; Dependabot skips its majors
   - `[Feature]` Outlook's API is reflected: the mailbox and the four item types; Outlook changes held from email until `OUTLOOK_ALERTS` allows
+  - `[Docs]` Note: Outlook's API only exists after the host starts it, and what that hid
 
 - **2026-12-12** — [2026-12-12.md](2026-12-12.md)
   - `[Bug Fix]` A 404 seen in only one run no longer creates a removal rollout; a removal needs two runs in a row
