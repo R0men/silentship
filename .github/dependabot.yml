@@ -11,6 +11,12 @@ updates:
       dependencies:
         patterns: ["*"]
         exclude-patterns: ["@types/office-js*"]
+    ignore:
+      # bodyHash depends on the AST @babel/parser builds; a new major would turn every stored function into a
+      # false "implementation changed". Upgrade it by hand: docs/architecture/api-surface.md, "Body hash and
+      # the parser"; backend/test/parser-pin.test.js guards it.
+      - dependency-name: "@babel/parser"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

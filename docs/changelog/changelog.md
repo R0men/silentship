@@ -2,6 +2,9 @@
 
 ## Known issues
 
+- 🟠 **`@babel/parser` 8 is not adopted:** a parser change alters every stored `bodyHash` and would flood the diff
+  with false "implementation changed". Dependabot ignores its majors and `parser-pin.test.js` fails on one; the
+  upgrade is a deliberate step (`architecture/api-surface.md`, "Body hash and the parser").
 - 🟠 **The site partly returns errors for ~20–60 s during a deploy** — `npm run build` writes into the same
   `.next` folder the running Next process serves from (`deploy/deploy.sh`). Moving a finished `.next` from
   another folder does not work: Next 16 bakes the `distDir` name into its chunks. An option is release
@@ -24,6 +27,9 @@
   Webmaster Tools.
 
 ## History
+
+- **2026-12-13** — [2026-12-13.md](2026-12-13.md)
+  - `[Infra]` A pinned `@babel/parser` major and body-hash corpus guard every stored hash; Dependabot skips its majors
 
 - **2026-12-12** — [2026-12-12.md](2026-12-12.md)
   - `[Bug Fix]` A 404 seen in only one run no longer creates a removal rollout; a removal needs two runs in a row

@@ -44,6 +44,23 @@ the raw `fn.toString()` would always change. Normalization: tokenize the body wi
 identifiers with `$` **except** property names after `.` and object keys; strings and numbers stay. The
 hash is sha256 of the normalized token stream.
 
+> ⚠️ **Body hash and the parser: never update `@babel/parser` casually, above all to a new major.**
+> `bodyHash` is stored with every reflected version in the private archive (`SURFACE_CACHE`). The next
+> build is hashed by whatever parser is installed then. If a new parser builds a different AST (other node
+> types, positions or identifier handling), **every function** of the new build differs from the stored
+> previous build: hundreds of false "Implementation changed" (Medium) on the site, in RSS and in email
+> alerts. Tests that diff two versions hashed by one parser cannot see it.
+>
+> Guards: `backend/test/parser-pin.test.js` pins the major (7) and the hashes of a corpus of function
+> shapes, and fails if either changes; `.github/dependabot.yml` ignores `@babel/parser` majors, so a new
+> one does not ride along in the weekly group (it did in PR #14, 7 → 8). **Never "fix" the test by
+> replacing the expected hashes.** To move to a new parser deliberately: on a branch, update it, bump
+> `SURFACE_CACHE` in `pipeline/run.js` (so stored versions are re-reflected with the same parser), diff
+> a real build against its predecessor from the archive and confirm no mass `bodyChanged`, then update the
+> pinned values and the major in the test, all in one commit. `crawler/loader.js` and
+> `analysis/api-catalog.js` use the same parser (the loader's file map, the API catalogue); their tests
+> cover the output.
+
 **Loader first.** Host files expect `office.js` to have run already (`OSF._OfficeAppFactory` etc.). Without
 the loader PowerPoint web gave 60 paths, with it ~2,000. So the host file runs after the loader, and entries
 identical to the loader's own surface are removed from the result (they belong to `office.js`; otherwise
