@@ -25,11 +25,11 @@
     "snapshots": "node src/cli.js snapshots"
   },
   "dependencies": {
-    "@babel/parser": "^7.29.18",
+    "@babel/parser": "^7.29.19",
     "@types/office-js": "^1.0.616",
     "@types/office-js-preview": "^1.0.736",
     "dotenv": "^18.0.10",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.9",
     "mongodb": "^7.10.0",
     "node-cron": "^4.6.0",
     "prettier": "^3.10.2"
