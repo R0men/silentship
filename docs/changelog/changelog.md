@@ -27,11 +27,12 @@
   `a=` field of `Akamai-Request-BC` (`architecture/cdn-facts.md`); from one home network both landed on the
   same edge.
 - 🔵 **Operator details on `/privacy` are a placeholder** (`frontend/lib/site.js`: `operator`).
-- 🔵 **Sitemap status in Google Search Console** showed "Couldn't fetch" right after submitting
-  (2026-10-15) although Googlebot fetched `/sitemap.xml` with a 200 — check again. Not yet submitted to Bing
-  Webmaster Tools.
 
 ## History
+
+- **2026-12-21** — [2026-12-21.md](2026-12-21.md)
+  - `[Docs]` Note: Office.js 16.0.20807, ribbon visibility goes through the host on Windows and Mac behind a switch
+  - `[Docs]` Sitemap/Bing known issue closed; task 14: admin panel for notes
 
 - **2026-12-13** — [2026-12-13.md](2026-12-13.md)
   - `[Infra]` A pinned `@babel/parser` major and body-hash corpus guard every stored hash; Dependabot skips its majors
