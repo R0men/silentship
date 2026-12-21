@@ -43,7 +43,7 @@ by `components/JsonLd.js`, which escapes `<` so no value can close the script ta
 JSON-LD from these builders, not hand-written objects.
 
 **Open Graph images** share one design, `lib/ogCard.js` (`next/og`, 1200×630): `app/opengraph-image.js` for pages
-without their own (built once), notes (built at build time), rollout and API type pages (rendered per request from
+without their own (built once), notes, rollout and API type pages (rendered per request from
 the API; 404 for an unknown one). A page points at its own with `ownImage(path, alt)` from `lib/site.js`. Long API
 paths wrap after a dot. `TechArticle` always carries an `image` (the page's, else the shared one); the publisher
 `Organization` has `logo` = `/icon.svg`.
@@ -57,8 +57,8 @@ would be baked in empty; this way new rollouts appear without a redeploy. Conten
 - every rollout group from `/api/sitemap` — `lastmod` = max(`lastSeenAt`, `completedAt`), `daily`, priority
   0.8 for prod and 0.6 for beta; a beta release whose canonical page is production's is left out (`sitemapReleases`);
 - `/notes` — `lastmod` = the newest `updated` or `date` of any note, `weekly`, 0.6; every note — its `updated` or else `date`,
-  `monthly`, 0.7 (read from `content/notes/`, no backend; `lib/notes.js` rejects a date that is not a real
-  `YYYY-MM-DD`, so a typo fails the build instead of the sitemap);
+  `monthly`, 0.7 (from `/api/notes`; publishing refuses a date that is not a real `YYYY-MM-DD`,
+  which would break the sitemap);
 - `/reference` — `lastmod` = the newest type, `daily`, 0.7;
 - every indexed API type page (`indexedType`; `/api/sitemap` sends each type's `docs` status) — `lastmod` = the
   newest change of its rollouts, `weekly`, 0.5.

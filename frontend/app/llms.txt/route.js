@@ -36,8 +36,13 @@ const day = (d) => new Date(d).toISOString().slice(0, 10);
 export async function GET() {
   let rollouts;
   let types;
+  let notes;
   try {
-    [{ rollouts }, { types }] = await Promise.all([apiGet("/api/rollouts?limit=20"), apiGet("/api/types")]);
+    [{ rollouts }, { types }, notes] = await Promise.all([
+      apiGet("/api/rollouts?limit=20"),
+      apiGet("/api/types"),
+      listNotes(),
+    ]);
   } catch {
     // A down backend (e.g. mid-deploy) must not be cached by crawlers as "no rollouts recorded yet".
     return new Response("Temporarily unavailable\n", {
@@ -47,7 +52,7 @@ export async function GET() {
   }
   const body = `# ${SITE.name}
 
-> ${SITE.name} monitors the Office.js CDN on both endpoints: appsforoffice.microsoft.com/lib/1/hosted/ and /lib/beta/hosted/ (the one Microsoft's docs reference), and OneCDN officeapis.public.onecdn.static.microsoft/1/ and /beta/ (same host files; its office.js also enables security defaults that stop loading MicrosoftAjax). Every 10 minutes it samples every Office.js file on several CDN edges, tracks each new build as a rollout (which files, what share of edges serve it, since when) and diffs the public API surface (Office, Excel, Word, PowerPoint, OneNote, Visio, Outlook).
+> ${SITE.name} monitors the Office.js CDN on both endpoints: appsforoffice.microsoft.com/lib/1/hosted/ and /lib/beta/hosted/ (the older URL), and OneCDN officeapis.public.onecdn.static.microsoft/1/ and /beta/ (the URL Microsoft's docs recommend and Marketplace will require; same host files; its office.js also enables security defaults that stop loading MicrosoftAjax). Every 10 minutes it samples every Office.js file on several CDN edges, tracks each new build as a rollout (which files, what share of edges serve it, since when) and diffs the public API surface (Office, Excel, Word, PowerPoint, OneNote, Visio, Outlook).
 
 Use it to answer "did Office.js change on the CDN?" and "which APIs changed in build X?". Shares are measured across sampled CDN edge responses, not across users. Severity: high = a public GA API was removed, its kind or arity changed, an enum value was removed or changed, a file was removed, or office.js changed its security-default flags (isOsfSecurityDefaultsEnabled, osfLoadMsAjax); medium = the body of a public GA function changed; low = everything else: new APIs and enum values, preview and undocumented APIs, changes in non-API files (strings, telemetry). An incomplete reflection never produces high.
 
@@ -64,7 +69,7 @@ Limits: only the JavaScript layer served from the CDN is visible. Breakages insi
 
 ## Notes
 
-${listNotes()
+${notes
   .map((n) => `- [${n.title}](${SITE_URL}${n.path}) (${n.date}): ${n.description}`)
   .join("\n")}
 

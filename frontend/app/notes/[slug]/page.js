@@ -3,37 +3,36 @@ import { notFound } from "next/navigation";
 import JsonLd from "@/components/JsonLd";
 import Subscribe from "@/components/Subscribe";
 import { breadcrumbs, officeJs, techArticle } from "@/lib/jsonLd";
-import { fmtDay, getNote, listNotes } from "@/lib/notes";
+import { getNote, listNotes } from "@/lib/notes";
+import { fmtDay, renderNote } from "@/lib/noteText";
 import { NOTES_RSS, ownImage, pageMeta } from "@/lib/site";
 
-// Notes are files in the repository: every page is built ahead, an unknown slug is a 404.
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return listNotes().map((n) => ({ slug: n.slug }));
-}
+// Notes are published from /admin at any time, so a page is read per request; an unknown slug is a 404.
+export const dynamic = "force-dynamic";
 
 // The note's own preview, rendered by ./opengraph-image.js.
 const ogImage = (note) => ownImage(note.path, note.title);
 
 export async function generateMetadata({ params }) {
-  const note = getNote((await params).slug);
+  const note = await getNote((await params).slug);
+  if (!note) return { title: "Note not found", robots: { index: false } };
   return pageMeta({
     path: note.path,
-    title: note.seoTitle ?? note.title,
+    title: note.seoTitle || note.title,
     description: note.description,
     type: "article",
     image: ogImage(note),
     keywords: note.keywords,
-    article: { publishedTime: note.date, modifiedTime: note.updated ?? note.date, tags: note.keywords },
+    article: { publishedTime: note.date, modifiedTime: note.updated || note.date, tags: note.keywords },
     rss: NOTES_RSS,
   });
 }
 
 export default async function Note({ params }) {
-  const note = getNote((await params).slug);
+  const note = await getNote((await params).slug);
   if (!note) notFound();
-  const others = listNotes().filter((n) => n.slug !== note.slug).slice(0, 3);
+  const { before, subscribe, after } = renderNote(note.body);
+  const others = (await listNotes()).filter((n) => n.slug !== note.slug).slice(0, 3);
   return (
     <article className="prose post">
       <JsonLd
@@ -43,7 +42,7 @@ export default async function Note({ params }) {
             headline: note.title,
             description: note.description,
             datePublished: note.date,
-            dateModified: note.updated,
+            dateModified: note.updated || undefined,
             about: officeJs(),
             keywords: note.keywords,
             image: ogImage(note).url,
@@ -68,14 +67,14 @@ export default async function Note({ params }) {
         )}
         {note.checked && <span className="faint"> · checked {note.checked}</span>}
       </p>
-      <div dangerouslySetInnerHTML={{ __html: note.before }} />
-      {note.subscribe && (
+      <div dangerouslySetInnerHTML={{ __html: before }} />
+      {subscribe && (
         <aside className="post-subscribe">
-          <p>{note.subscribe}</p>
+          <p>{subscribe}</p>
           <Subscribe />
         </aside>
       )}
-      {note.after && <div dangerouslySetInnerHTML={{ __html: note.after }} />}
+      {after && <div dangerouslySetInnerHTML={{ __html: after }} />}
 
       {/* Internal links: every note leads to the live data and to the other notes. */}
       <nav className="post-more" aria-label="More from silentship">

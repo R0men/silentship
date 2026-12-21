@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { fmtDay, listNotes } from "@/lib/notes";
+import { listNotesOr } from "@/lib/notes";
+import { fmtDay } from "@/lib/noteText";
 
 /**
  * The newest write-ups on the home page, after the rollout feed: a note explains a
- * build in words, which the numbers above it cannot. Server component; notes are files in content/notes.
+ * build in words, which the numbers above it cannot. Server component; without the backend the section is left out.
  */
-export default function LatestNotes({ limit = 3 }) {
-  const notes = listNotes().slice(0, limit);
+export default async function LatestNotes({ limit = 3 }) {
+  const notes = (await listNotesOr([])).slice(0, limit);
   if (!notes.length) return null;
   return (
     <section className="home-notes" aria-labelledby="home-notes-title">

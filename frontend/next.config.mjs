@@ -27,6 +27,14 @@ const nextConfig = {
       { source: "/privacy", headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] },
       // A subscriber's own page, reached from an email.
       { source: "/settings", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // The owner's page: also never inside a frame, where a click could be borrowed.
+      {
+        source: "/admin",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        ],
+      },
     ];
   },
   // The browser only ever talks to this origin; Next forwards API calls to the backend.

@@ -61,6 +61,7 @@ One `.env` at the repository root serves both workspaces; the template is `.env.
 | `PUBLIC_URL` | `http://localhost:3000` | site address: links in emails and RSS, canonical URLs, sitemap |
 | `BREVO_API_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | — | email via Brevo |
 | `MAIL_REPLY_TO` | — | Reply-To of the confirmation and welcome emails (e.g. `hello@<domain>`) |
+| `ADMIN_EMAIL` | — | the owner's address: signs in at `/admin` with an emailed code to write notes ([`notes.md`](architecture/notes.md)). Empty: `/admin` is off |
 | `SLACK_WEBHOOK_URL` | — | Slack alerts |
 | `HEALTHCHECK_URL` | — | dead-man's switch: `GET` after every crawl where all channels finished, `<url>/fail` after one with a failed channel (healthchecks.io format; 5 s timeout, a failed ping is only logged). `deploy/backup.sh` also pings `<url>/fail` when a nightly run fails |
 | `BACKUP_DIR` | `~/backups` | `deploy/backup.sh`: where dumps go; the backend reads samples older than the TTL from its `snapshots/` |

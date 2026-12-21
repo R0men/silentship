@@ -16,6 +16,8 @@ Code: `backend/src/web/server.js` (Fastify, routes), `queries.js` (read models),
 | `GET /api/types` | Every API type changed by a confirmed rollout (`listApiTypes`): channels, kinds, highest severity, dates, `app` (the Office application, `analysis/apps.js`) | `/api/*` |
 | `GET /api/types/:type` | One type's change history (`getApiType`): one event per group, path and kind with files and pulled-back files, related types; `type` in the reply is the canonical spelling | `/api/*` |
 | `GET /api/sitemap` | Keys and dates of every rollout page (without beta releases whose canonical page is production's) and every API type page with its `docs` status, for `/sitemap.xml` ([`seo.md`](seo.md)) | `/api/*` |
+| `GET /api/notes`, `GET /api/notes/:slug` | Published notes, newest first, without the text; one with its Markdown `body` ([`notes.md`](notes.md)) | `/api/*` |
+| `/api/admin/…` | The owner's API behind `/admin`; 404 without `ADMIN_EMAIL` ([`notes.md`](notes.md)) | `/api/*` |
 | `GET /api/live` | Server-Sent Events, see below | `/api/*` |
 | `GET /rss.xml` | RSS 2.0, the 50 newest releases (one item per track and build) | `/rss.xml` |
 | `POST /api/subscribe`, `GET\|POST /confirm`, `GET\|POST /unsubscribe` | Subscriptions; GET only shows a page with a button, POST changes state ([`alerts.md`](alerts.md)) | yes |

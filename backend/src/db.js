@@ -65,6 +65,7 @@ async function ensureIndexes(c) {
     c.deliveries.createIndex({ kind: 1, channel: 1, group: 1, transport: 1 }),
     // Rendered messages carry addresses; a group's alert history is only needed while it rolls out.
     c.deliveries.createIndex({ createdAt: 1 }, { expireAfterSeconds: 90 * 24 * 3600 }),
+    c.adminSessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]);
 }
 
@@ -79,6 +80,9 @@ async function ensureIndexes(c) {
  *  subscribers — email, token, channels, minSeverity, embedded `watchItems`
  *  deliveries  — outbox: one rendered alert per recipient (email or Slack), sent and retried by
  *                flushDeliveries (TTL 90 days)
+ *  notes       — one per slug: `live` (on the site), `draft` (unpublished edits), `rev` (notes.js)
+ *  adminAuth   — `{_id: "code"}`: the hash of the owner's current sign-in code, attempts, send times
+ *  adminSessions — the owner's sessions by token hash (TTL at expiresAt)
  *  locks       — `{_id, owner, expiresAt}`: the crawl lock shared by every process on this database
  */
 export async function db() {
@@ -95,6 +99,9 @@ export async function db() {
       apiChanges: d.collection("apiChanges"),
       subscribers: d.collection("subscribers"),
       deliveries: d.collection("deliveries"),
+      notes: d.collection("notes"),
+      adminAuth: d.collection("adminAuth"),
+      adminSessions: d.collection("adminSessions"),
       locks: d.collection("locks"),
     };
     await ensureIndexes(collections);

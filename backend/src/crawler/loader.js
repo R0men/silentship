@@ -129,9 +129,8 @@ export function bodyHashSansFlags(source) {
 }
 
 /**
- * Our note on what the two endpoints' loaders differ in and who can break. Microsoft's own page no longer
- * mentions the OneCDN endpoint: its docs moved there in September 2026 and back in November 2026
- * (OfficeDev/office-js-docs-pr#5930), while the endpoint and its security defaults stayed.
+ * Our note on what the two endpoints' loaders differ in and who can break: Microsoft's own pages list the
+ * changed defaults but not the flags behind them.
  */
 export const ENDPOINTS_NOTE_PATH = "/notes/new-office-js-cdn-endpoint";
 

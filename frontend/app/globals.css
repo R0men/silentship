@@ -1783,3 +1783,169 @@ main:has(.post) {
     display: none;
   }
 }
+
+/* ---------- Notes admin (/admin) ---------- */
+
+.admin {
+  max-width: 860px;
+  padding-top: 48px;
+}
+.admin h1 {
+  font-size: clamp(28px, 3.4vw, 38px);
+  margin-bottom: 20px;
+}
+.admin-new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.admin select,
+.admin-field input,
+.admin-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 15px;
+}
+.admin-field input.mono,
+.admin-field textarea.mono {
+  font-family: var(--mono);
+  font-size: 13.5px;
+}
+.admin select {
+  width: auto;
+  max-width: 100%;
+  flex: 1 1 260px;
+}
+.admin select option {
+  background: var(--bg);
+}
+.admin :is(select, input, textarea):focus-visible {
+  outline: none;
+  border-color: var(--muted);
+}
+.admin-field input:disabled {
+  color: var(--muted);
+}
+.admin-list {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  border-top: 1px solid var(--hairline);
+}
+.admin-row {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.admin-row:is(:hover, :focus-visible) .admin-row-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.admin-row .faint {
+  font-size: 13px;
+}
+.admin-pending,
+.admin-warn {
+  color: var(--medium);
+  font-weight: 400;
+}
+.admin-bar,
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.admin-bar {
+  justify-content: space-between;
+}
+.admin-tabs {
+  display: flex;
+  gap: 20px;
+  margin: 16px 0 24px;
+  border-bottom: 1px solid var(--hairline);
+}
+.admin-tabs button {
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.admin-tabs button[aria-selected="true"] {
+  border-color: var(--text);
+  color: var(--text);
+}
+.admin-form {
+  display: grid;
+  gap: 18px;
+}
+.admin-field {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.admin-field textarea {
+  resize: vertical;
+}
+.admin-field .admin-body {
+  min-height: 55vh;
+  line-height: 1.6;
+}
+.admin-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: end;
+}
+.admin-pair .link-button {
+  padding-bottom: 12px;
+}
+.admin-preview {
+  padding-top: 0;
+}
+.admin-actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--hairline);
+  background: var(--bg);
+}
+.admin-secondary {
+  padding: 10px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.admin-secondary:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+/* Above the sticky buttons, not over them. */
+body:has(.admin-actions) .toast {
+  bottom: 96px;
+}

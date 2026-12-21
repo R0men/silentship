@@ -27,6 +27,9 @@ import { createLiveFeed } from "./live.js";
 import { createRunCache } from "./run-cache.js";
 import { actionPage } from "./action-page.js";
 import { publicApi } from "./public-api.js";
+import { adminApi } from "./admin.js";
+import { rateLimiter } from "./rate-limit.js";
+import { getPublishedNote, isSlug, listPublishedNotes } from "../notes.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const GROUP_RE = /^[\w.-]{1,80}$/;
@@ -76,19 +79,6 @@ export function signupSource(raw) {
   return s || "direct";
 }
 
-/** Tiny per-IP limiter for the subscribe form: it sends email, so it is worth abusing. */
-function rateLimiter(limit, windowMs) {
-  const hits = new Map();
-  return (key) => {
-    const now = Date.now();
-    const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-    recent.push(now);
-    hits.set(key, recent);
-    if (hits.size > 10_000) hits.clear();
-    return recent.length <= limit;
-  };
-}
-
 export async function buildServer() {
   // `true` would trust the whole X-Forwarded-For header, letting anyone pick their own IP; see config.trustProxy.
   const app = Fastify({ logger: { level: "info" }, trustProxy: config.trustProxy });
@@ -103,6 +93,7 @@ export async function buildServer() {
   // The public read-only API (public-api.js): its own shapes, limits, CORS and cache, so its traffic cannot
   // push the site's pages out of the cache above.
   await app.register(publicApi({ cached: createRunCache(() => live.version, 200) }), { prefix: "/api/v1" });
+  await app.register(adminApi, { prefix: "/api/admin" });
 
   /** For uptime monitors: 503 unless every channel finished a crawl recently and none is stuck. */
   app.get("/health", async (_req, reply) => {
@@ -160,6 +151,15 @@ export async function buildServer() {
       return { rollouts, types: types.map((t) => ({ type: t.type, docs: t.docs?.status ?? null, lastModified: t.lastModified })) };
     }),
   );
+
+  /** Published notes, newest first, without the text; the frontend renders /notes, its feed and the sitemap from it. */
+  app.get("/api/notes", async () => ({ notes: await listPublishedNotes() }));
+
+  /** One published note with its Markdown `body`. */
+  app.get("/api/notes/:slug", async (req, reply) => {
+    const note = isSlug(req.params.slug) ? await getPublishedNote(req.params.slug) : null;
+    return note ?? reply.code(404).send({ error: "not_found" });
+  });
 
   app.get("/rss.xml", async (_req, reply) => {
     const feed = await cached("rss", async () => rssFeed(await listReleases({ limit: 50 }), config.publicUrl));

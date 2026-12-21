@@ -18,7 +18,7 @@ import {
   shortBuild,
   STATUS_LABEL,
 } from "@/lib/format";
-import { listNotes } from "@/lib/notes";
+import { listNotesOr } from "@/lib/notes";
 import { breadcrumbs, officeJs, techArticle } from "@/lib/jsonLd";
 import { ENDPOINTS_NOTE, ownImage, pageMeta } from "@/lib/site";
 
@@ -173,9 +173,9 @@ function EndpointFiles({ r }) {
 }
 
 /** What this page is, from its data: where the build rolls out, since when, and what it does to the API. */
-function Summary({ r }) {
+async function Summary({ r }) {
   const { lead, verdict, highlights } = releaseSummary(r);
-  const notes = listNotes().filter((n) => r.toBuild && n.builds?.includes(r.toBuild));
+  const notes = (await listNotesOr([])).filter((n) => r.toBuild && n.builds?.includes(r.toBuild));
   return (
     <div className="release-summary">
       <p>

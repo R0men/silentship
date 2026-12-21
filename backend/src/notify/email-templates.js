@@ -226,6 +226,27 @@ export function signInEmail({ code, settings }) {
   };
 }
 
+/** The owner's sign-in to /admin. No link: the code is typed where it was asked for. */
+export function adminSignInEmail({ code }) {
+  const body = html`
+    <h1 style="margin:0 0 12px;font:600 26px/1.25 ${SANS};color:${C.text};letter-spacing:-0.02em;">
+      Your admin code
+    </h1>
+    <p style="margin:0 0 20px;color:${C.muted};">Enter this code to sign in to the silentship admin page:</p>
+    <p style="margin:0 0 28px;font:600 32px/1 ${MONO};color:${C.text};letter-spacing:0.18em;">${code}</p>
+    <p style="margin:0;font:400 13px/1.6 ${SANS};color:${C.faint};">The code works once, for 15 minutes.</p>
+  `;
+  return {
+    subject: `Your silentship admin code: ${code}`,
+    text: `Your silentship admin code: ${code}\n\nIt works once, for 15 minutes. If you did not ask for it, ignore this email.`,
+    html: layout({
+      preheader: `${code} — your code for the silentship admin page.`,
+      body,
+      footer: "You received this because someone asked to sign in to the silentship admin page with this address. If it was not you, ignore this email.",
+    }),
+  };
+}
+
 /**
  * Sent when a confirmed address is submitted again with nothing new to confirm: the form always says
  * "check your inbox" (it must not reveal who is subscribed), so the inbox has to get something.

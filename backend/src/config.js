@@ -10,8 +10,8 @@ dotenv.config({ path: path.join(ROOT, ".env"), quiet: true });
 export const CHANNEL_BASE_URL = {
   prod: "https://appsforoffice.microsoft.com/lib/1/hosted/",
   beta: "https://appsforoffice.microsoft.com/lib/beta/hosted/",
-  // OneCDN: Microsoft's docs recommended it from September to November 2026, then went back to the one above
-  // (OfficeDev/office-js-docs-pr#5930); it still serves the same builds with its own security defaults. The loader
+  // OneCDN: the URL Microsoft's docs recommend and Marketplace will require (updates: planned from May 2027). It
+  // serves the same builds as the one above with its own security defaults. The loader
   // takes its base path from its own <script src>, so add-ins on it load every host file from here too.
   "onecdn-prod": "https://officeapis.public.onecdn.static.microsoft/1/",
   "onecdn-beta": "https://officeapis.public.onecdn.static.microsoft/beta/",
@@ -81,6 +81,10 @@ export const config = {
   healthStaleMinutes: Number(env("HEALTH_STALE_MINUTES", "20")),
   /** Public URL of the frontend: links in emails and RSS. */
   publicUrl: env("PUBLIC_URL", "http://localhost:3000").replace(/\/$/, ""),
+  /** The owner's address: signs in at /admin with an emailed code. Unset: the admin API is off. */
+  adminEmail: (process.env.ADMIN_EMAIL || "").trim().toLowerCase() || undefined,
+  /** Note files published once into a database that does not know them (notes.js). */
+  noteFilesDir: path.join(ROOT, "frontend", "content", "notes"),
   slackWebhookUrl: process.env.SLACK_WEBHOOK_URL || undefined,
   brevoApiKey: process.env.BREVO_API_KEY || undefined,
   mailFromEmail: env("MAIL_FROM_EMAIL", "alerts@example.com"),

@@ -11,7 +11,7 @@ Code: `backend/src/crawler/{loader,manifest,fetcher,build}.js`; orchestration â€
   |---|---|---|
   | `prod` | `https://appsforoffice.microsoft.com/lib/1/hosted/` | appsforoffice (`legacy` in code) |
   | `beta` | `https://appsforoffice.microsoft.com/lib/beta/hosted/` | appsforoffice (`legacy` in code) |
-  | `onecdn-prod` | `https://officeapis.public.onecdn.static.microsoft/1/` | OneCDN (recommended by Microsoft's docs 2026-09 â†’ 2026-11) |
+  | `onecdn-prod` | `https://officeapis.public.onecdn.static.microsoft/1/` | OneCDN (recommended by Microsoft's docs; Marketplace will require it) |
   | `onecdn-beta` | `https://officeapis.public.onecdn.static.microsoft/beta/` | OneCDN |
 
   The loader takes its base path from its own `<script src>`, so an add-in on the OneCDN address loads every

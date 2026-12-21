@@ -15,11 +15,10 @@ export const dynamic = "force-dynamic";
 export default async function sitemap() {
   // No fallback: with the backend down (e.g. mid-deploy) an error makes crawlers retry, while an empty
   // 200 would tell them every rollout and type page is gone.
-  const { rollouts, types = [] } = await apiGet("/api/sitemap");
+  const [{ rollouts, types = [] }, notes] = await Promise.all([apiGet("/api/sitemap"), listNotes()]);
   const newest = rollouts[0]?.lastModified ? new Date(rollouts[0].lastModified) : undefined;
-  const notes = listNotes();
   // An updated older note changes the list too.
-  const noteDays = notes.map((n) => n.updated ?? n.date).sort();
+  const noteDays = notes.map((n) => n.updated || n.date).sort();
   const latestNote = noteDays.length ? new Date(noteDays.at(-1)) : undefined;
   // Undocumented types are noindex (indexedType); listing them would ask crawlers for pages they must drop.
   const indexed = types.filter((t) => indexedType(t.docs));
@@ -35,7 +34,7 @@ export default async function sitemap() {
     { url: `${SITE_URL}/developers`, changeFrequency: "monthly", priority: 0.5 },
     ...notes.map((n) => ({
       url: `${SITE_URL}${n.path}`,
-      lastModified: new Date(n.updated ?? n.date),
+      lastModified: new Date(n.updated || n.date),
       changeFrequency: "monthly",
       priority: 0.7,
     })),

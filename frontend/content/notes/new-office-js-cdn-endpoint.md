@@ -4,13 +4,13 @@ seoTitle: New Office.js CDN endpoint vs. appsforoffice: what changes
 description: officeapis.public.onecdn.static.microsoft serves the same Office.js as appsforoffice, but its loader drops MicrosoftAjax and enables Trusted Types.
 keywords: Office.js CDN, officeapis.public.onecdn.static.microsoft, appsforoffice.microsoft.com, MicrosoftAjax, Trusted Types, Office.actions.associate, isOsfSecurityDefaultsEnabled, Office add-ins
 date: 2026-10-20
-updated: 2026-11-21
-checked: 21 Nov 2026, build 16.0.20710.15050
+updated: 2026-12-22
+checked: 22 Dec 2026, build 16.0.20807.15210
 ---
 
-> **Update, 21 Nov 2026.** On 19 Nov Microsoft [reverted its docs](https://github.com/OfficeDev/office-js-docs-pr/pull/5930) to `appsforoffice.microsoft.com` everywhere and removed every mention of the new endpoint and of the migration steps. No reason was given. The endpoint itself did not change: on build 16.0.20710.15050 it still serves byte-identical host files and the same `office.js` with the two security-default lines below. If you moved to it, your add-in keeps working as before; it is now on a URL the docs no longer mention. silentship keeps watching both.
+> **Update, 22 Dec 2026.** Microsoft now says Marketplace [will require the new URL](https://devblogs.microsoft.com/microsoft365dev/reducing-friction-when-deploying-office-add-ins-to-enterprises-office-js-now-available-on-microsoft/), for updates to existing add-ins from May 2027. The docs, which had [gone back](https://github.com/OfficeDev/office-js-docs-pr/pull/5930) to `appsforoffice.microsoft.com` on 19 Nov, [recommend it again](https://github.com/OfficeDev/office-js-docs-pr/pull/5938) since 1 Dec. The comparison below still holds on build 16.0.20807.15210. What to do about it: [what to check before May 2027](/notes/new-office-js-url-required).
 
-From September to November 2026, Microsoft's docs listed `appsforoffice.microsoft.com` as a **legacy** endpoint and recommended a new one:
+In September 2026, Microsoft's docs started to call `appsforoffice.microsoft.com` a **legacy** endpoint and to recommend a new one:
 
 | | Legacy | New |
 |---|---|---|
@@ -21,7 +21,7 @@ The docs said the new endpoint "serves the same current Office.js release, but i
 
 ## Short answer
 
-- **Same build.** Both endpoints serve 16.0.20606.15070.
+- **Same build.** Both endpoints served 16.0.20606.15070 when we first compared them, and 16.0.20807.15210 at the last check.
 - **Host files are byte-identical.** `excel-win32-16.01.js`, `word-win32-16.01.js`, `outlook-win32-16.02.js`, `powerpoint-web-16.00.js` and the rest have the same SHA-256 on both. Every Office API your add-in calls comes from the same code.
 - **Only `office.js` (the loader) differs**, and only by two lines at the top:
 
@@ -88,4 +88,4 @@ Today the only difference between the endpoints is two flags in one file. Nothin
 
 ---
 
-*First checked on 19 Oct 2026 against build 16.0.20606.15070; the endpoint differences rechecked on 21 Nov 2026 against 16.0.20710.15050. Microsoft's page (which no longer mentions the new endpoint): [Referencing the Office JavaScript API library from its CDN](https://learn.microsoft.com/en-us/office/dev/add-ins/develop/referencing-the-javascript-api-for-office-library-from-its-cdn). Thanks to the commenter on [office-js#6513](https://github.com/OfficeDev/office-js/issues/6513) who pointed out the new endpoint.*
+*First checked on 19 Oct 2026 against build 16.0.20606.15070; the endpoint differences rechecked on 22 Dec 2026 against 16.0.20807.15210. Microsoft's page: [Referencing the Office JavaScript API library from its CDN](https://learn.microsoft.com/en-us/office/dev/add-ins/develop/referencing-the-javascript-api-for-office-library-from-its-cdn). Thanks to the commenter on [office-js#6513](https://github.com/OfficeDev/office-js/issues/6513) who pointed out the new endpoint.*

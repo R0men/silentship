@@ -1,7 +1,8 @@
 import Link from "next/link";
 import JsonLd from "@/components/JsonLd";
 import { breadcrumbs, collectionPage } from "@/lib/jsonLd";
-import { fmtDay, listNotes } from "@/lib/notes";
+import { listNotes } from "@/lib/notes";
+import { fmtDay } from "@/lib/noteText";
 import { NOTES_RSS, pageMeta } from "@/lib/site";
 
 const TITLE = "Notes";
@@ -10,8 +11,11 @@ const DESCRIPTION =
 
 export const metadata = pageMeta({ path: "/notes", title: TITLE, description: DESCRIPTION, rss: NOTES_RSS });
 
-export default function Notes() {
-  const notes = listNotes();
+// Notes are published from /admin at any time, so the list is read per request.
+export const dynamic = "force-dynamic";
+
+export default async function Notes() {
+  const notes = await listNotes();
   return (
     <article className="prose">
       <JsonLd

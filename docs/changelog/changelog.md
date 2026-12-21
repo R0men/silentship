@@ -30,6 +30,11 @@
 
 ## History
 
+- **2026-12-22** — [2026-12-22.md](2026-12-22.md)
+  - `[Docs]` Note: Microsoft will require the new Office.js URL, what to check before May 2027
+  - `[Feature]` Admin page `/admin`: notes are written, previewed and published without a deploy
+  - `[Docs]` README, TECH and llms.txt: the new URL is recommended again and will be required by Marketplace
+
 - **2026-12-21** — [2026-12-21.md](2026-12-21.md)
   - `[Docs]` Note: Office.js 16.0.20807, ribbon visibility goes through the host on Windows and Mac behind a switch
   - `[Docs]` Sitemap/Bing known issue closed; task 14: admin panel for notes

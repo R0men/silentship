@@ -7,6 +7,7 @@ import { notifyPending, pruneUnconfirmed, sendPreviewEmails } from "./notify/ale
 import { startServer } from "./web/server.js";
 import { reclassifyStored } from "./analysis/reclassify.js";
 import { pingHealthcheck } from "./notify/healthcheck.js";
+import { importNoteFiles } from "./notes.js";
 import { readSnapshots } from "./archive/snapshot-history.js";
 
 let running = false;
@@ -117,6 +118,16 @@ async function reclassify({ dryRun = false } = {}) {
   }
 }
 
+/** New note files go live on start; a failure here must not keep the site down. */
+async function importNotes() {
+  try {
+    const imported = await importNoteFiles(config.noteFilesDir);
+    if (imported) console.log(`Imported ${imported} note(s) from files`);
+  } catch (err) {
+    console.error("importing note files failed:", err);
+  }
+}
+
 const USAGE = `usage:
   cli crawl                                  run every channel once
   cli serve                                  public changelog web server
@@ -154,6 +165,7 @@ async function main(argv) {
       process.env.MONGODB_URI = mongod.getUri("silentship");
       console.log(`In-memory MongoDB at ${process.env.MONGODB_URI} (data is lost on exit)`);
       await archive.init();
+      await importNotes();
       await startServer();
       cron.schedule(config.cron, () => void crawlOnce(archive), { noOverlap: true });
       void crawlOnce(archive);
@@ -162,6 +174,7 @@ async function main(argv) {
     case "start": {
       await archive.init();
       await reclassify();
+      await importNotes();
       await startServer();
       cron.schedule(config.cron, () => void crawlOnce(archive), { noOverlap: true });
       void crawlOnce(archive);

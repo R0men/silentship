@@ -6,14 +6,17 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Live](https://img.shields.io/badge/live-silentship.dev-black)](https://silentship.dev)
 
-Office add-ins load Office.js from `appsforoffice.microsoft.com/lib/1/hosted/office.js` (or from
-`officeapis.public.onecdn.static.microsoft/1/office.js`, which Microsoft's docs recommended from September to
-November 2026). The URL never changes, but the code
-behind it does — with no version, no changelog and no SRI hash. When an add-in breaks overnight, nobody can
+Office add-ins load Office.js from `appsforoffice.microsoft.com/lib/1/hosted/office.js` or from the newer
+`officeapis.public.onecdn.static.microsoft/1/office.js`, which Microsoft's docs now recommend and Microsoft
+Marketplace [will require](https://devblogs.microsoft.com/microsoft365dev/reducing-friction-when-deploying-office-add-ins-to-enterprises-office-js-now-available-on-microsoft/)
+(for updates to existing add-ins, planned from May 2027). The URL stays the same, but the code
+behind it changes — with no version, no changelog and no SRI hash. When an add-in breaks overnight, nobody can
 tell whether it was their release or Microsoft's.
 
-silentship watches both endpoints, production and beta. It also reads the security-default flags of each
-`office.js` (the new endpoint's loader stops loading MicrosoftAjax) and alerts if they change. Every 10 minutes it samples every Office.js file on several edge servers,
+silentship watches both endpoints, production and beta. Their host files are identical; the new endpoint's
+`office.js` turns on stricter defaults (no MicrosoftAjax, Trusted Types, registered function commands only —
+[what to check before moving](https://silentship.dev/notes/new-office-js-url-required)), and silentship alerts if
+those flags change on either one. Every 10 minutes it samples every Office.js file on several edge servers,
 tracks each new build as a **rollout** (which files, what share of edges serve it, since when), diffs the
 **public API surface** between versions, and publishes the result at
 [silentship.dev](https://silentship.dev), in [RSS](https://silentship.dev/rss.xml), through a free read-only

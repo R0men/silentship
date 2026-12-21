@@ -16,7 +16,7 @@ An index of work agreed in `TECH.md` but not done. Unlike [`../changelog/changel
 | 10 | CDN incidents: show short outages (e.g. a file 404 on most edges for one run) as their own events | 1 | not started | 🟠 nobody else records these |
 | 11 | `/reference` hub at scale: pagination or collapsed namespaces, a short cache in `listApiTypes` | — | not started | 🟡 once a big build adds hundreds of types |
 | 13 | Outlook API surface: reflect the mailbox API that Outlook host files build only on host init | 1 | deployed 2026-12-13; emails held (`OUTLOOK_ALERTS=off`) | 🔴 Outlook is effectively untracked |
-| 14 | Admin panel: write, edit and publish notes from the site instead of a commit per note | — | not started | 🟠 every note needs a session and a deploy |
+| 14 | Admin panel: write, edit and publish notes from the site instead of a commit per note | — | built 2026-12-22, not deployed ([`notes.md`](../architecture/notes.md)) | 🟠 every note needs a session and a deploy |
 
 Order: **4** next, the rest as signals come in.
 
@@ -168,7 +168,11 @@ Publishing or fixing one means a commit, a push and a full deploy, done through 
 **Goal.** A private admin page where the owner writes a note, previews it as the site will show it, saves a
 draft and publishes it without a deploy.
 
-**To decide before building.**
+**Built as** [`../architecture/notes.md`](../architecture/notes.md): MongoDB, an emailed code, a draft from a
+rollout. Left for the deploy: `ADMIN_EMAIL` in the server's `.env`, the `/api/admin/` location of
+`deploy/nginx-silentship.conf` in nginx (without it notes over 16 KB are refused). Remove this section once live.
+
+**Decided before building.**
 - Storage: notes in MongoDB (a `notes` collection, served by the API and rendered on request with a short
   cache) or kept in git and committed by the panel through the GitHub API. The first drops the deploy; the
   second keeps history in the repository.

@@ -14,8 +14,9 @@ Code: `frontend/` — Next.js 16 (App Router, Turbopack), React 19, JavaScript. 
 | `/reference` | `app/reference/page.js` — hub by build, newest first: the types each build changed, with their severity in that build; two filters in `components/HubFilter.js`: the application (All apps, Excel, Word, PowerPoint, Outlook, OneNote, Visio, "Common API"; each type's `app` from `/api/types`, the same rule as alerts; only those with changes; kept in the hash, `/reference#excel`) and every change by default or "Documented only"; both CSS only, every row stays in the HTML, build headers carry counts and severity per application (`data-for`); the latest 4 builds open, older ones in one `<details>`; "new" on types first changed in the last 7 days; an A–Z index of every changed type at the end. Data: `builds` per type from `/api/types` | SSR on every request |
 | `/settings` | `app/settings/page.js`, `components/Settings.js` — a subscriber's channels, minimum severity, applications (checkboxes, all ticked = no filter) and watchlist; token from `#token=…` (then removed from the address bar), from this browser's memory (`lib/account.js`, localStorage) or from a sign-in code (`components/SignIn.js`); `?welcome=1` after confirming shows "You're subscribed"; "Forget this browser" clears the memory ([`alerts.md`](alerts.md)). "Alerts" in the nav (hidden on phones ≤ 420 px) and "Manage your alerts" under the subscribe form lead here; a remembered subscriber sees their address instead of the form (`components/Subscribe.js`). `noindex`, not in the sitemap | static at build time |
 | `/reference/[type]` | `app/reference/[type]/page.js` — one API type: state per channel, advice, change history, related types; wording in `lib/apiType.js` ([`seo.md`](seo.md)) | SSR on every request |
-| `/notes` | `app/notes/page.js` — every note, newest first | static at build time |
-| `/notes/[slug]` | `app/notes/[slug]/page.js` — one note: Markdown from `content/notes/<slug>.md` rendered by `lib/notes.js` | static at build time (`generateStaticParams`, unknown slug → 404) |
+| `/notes` | `app/notes/page.js` — every note, newest first | SSR on every request |
+| `/notes/[slug]` | `app/notes/[slug]/page.js` — one note: Markdown from `/api/notes/:slug` rendered by `renderNote` (`lib/noteText.js`); unknown slug → 404 | SSR on every request |
+| `/admin` | `app/admin/page.js`, `components/Admin.js`, `components/NoteEditor.js` — the owner writes and publishes notes ([`notes.md`](notes.md)). `noindex`, disallowed in `robots.txt`, cannot be framed | static at build time |
 | `/developers` | `app/developers/page.js` — documentation of the public API `/api/v1` ([`web.md`](web.md)): basics, limits, the compatibility rule, fields, errors; linked as "API" in the nav (hidden on narrow screens, like RSS was; RSS moved to the footer) | static at build time |
 | `/privacy` | `app/privacy/page.js`; operator details in `lib/site.js` | static at build time |
 | `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/opengraph-image` | [`seo.md`](seo.md) | — |
@@ -51,16 +52,14 @@ with a hint that shares are averages over all sampled responses.
 
 ## Notes
 
-Write-ups (e.g. a rollout we watched end to end) live in the repository as `frontend/content/notes/<slug>.md`:
-front matter with `title` (the h1), `description` (meta, ≤160 chars), `date` (`YYYY-MM-DD`) and optionally
-`seoTitle` (the `<title>`), `updated` (`YYYY-MM-DD`; both dates are validated; shown as "· updated …" on the note and in `/notes` when it differs from `date`), `keywords` (comma-separated), `builds`
-(comma-separated Office.js builds whose rollout pages link the note as "Write-up →") and `checked` (when the facts were last
-verified, shown next to the date) — SEO use in [`seo.md`](seo.md), then Markdown (GFM: tables, code blocks), rendered with `marked` at
-build time (`lib/notes.js`). A line `<!-- subscribe: lead text -->` puts the site's subscribe form there. The HTML is trusted because it is our own text. Images go
-to `frontend/public/notes/` and are linked as `/notes/<file>`; links to the site are relative. A new note
-needs a deploy; the hub, sitemap, `llms.txt` and the notes feed `/notes/rss.xml` (`app/notes/rss.xml/route.js`,
-linked from `/notes` and announced as an RSS alternate on note pages) pick it up on their own. Styles: `.prose.post` and
-`.post-list` in `globals.css`.
+Write-ups (e.g. a rollout we watched end to end) come from the backend (`lib/notes.js`) and are written at `/admin`:
+fields, publishing and the files in `content/notes/` are in [`notes.md`](notes.md). The text is GFM Markdown rendered
+with `marked` (`lib/noteText.js`, shared with the admin preview); a line `<!-- subscribe: lead text -->` puts the site's
+subscribe form there. Images go to `frontend/public/notes/` (this still needs a deploy) and are linked as
+`/notes/<file>`; links to the site are relative. The hub, the home page, rollout pages, the sitemap, `llms.txt` and the
+notes feed `/notes/rss.xml` pick a published note up at once. With the backend down, `/notes`, the feed, the sitemap
+and `llms.txt` answer with an error rather than without notes; the home and rollout pages only leave them out. Styles:
+`.prose.post` and `.post-list` in `globals.css`.
 
 ## Talking to the backend
 

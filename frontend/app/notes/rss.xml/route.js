@@ -4,12 +4,23 @@ import { SITE, SITE_URL } from "@/lib/site";
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
+export const dynamic = "force-dynamic";
+
 /**
  * RSS 2.0 of the notes, newest first. A feed of its own: /rss.xml is one item per rollout, and readers who
- * follow builds should not get essays in it. Notes change only with a deploy, so this is built once.
+ * follow builds should not get essays in it. A down backend is a 503, never an empty feed.
  */
-export function GET() {
-  const items = listNotes()
+export async function GET() {
+  let notes;
+  try {
+    notes = await listNotes();
+  } catch {
+    return new Response("Temporarily unavailable\n", {
+      status: 503,
+      headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "60" },
+    });
+  }
+  const items = notes
     .map((n) => {
       const link = `${SITE_URL}${n.path}`;
       return (
