@@ -60,10 +60,10 @@ Code: `backend/src/web/server.js` (Fastify, routes), `queries.js` (read models),
 ## The single source of numbers
 
 The share and file count of a group are computed only by `listGroups` (`queries.js`, one aggregate). The
-headline, channel cards, list, rollout page, live updates, RSS and alerts all take their numbers from it.
+headline, facts, table, rollout page, live updates, RSS and alerts all take their numbers from it.
 It returns **confirmed groups only** — the same rule as alerts (`CONFIRM_RUNS` in `pipeline/rollouts.js`,
 [`alerts.md`](alerts.md)): a group sighted in a single run is a CDN incident, not a rollout, and appears
-nowhere on the site (list, cards, headline, stats, rollout page → 404, RSS, sitemap). If it never comes
+nowhere on the site (table, headline, stats, rollout page → 404, RSS, sitemap). If it never comes
 back it is abandoned after 24 h and stays hidden. Definitions:
 - `files` — files that are rolling out or complete; pulled-back files are counted separately (`abandonedFiles`);
 - `share` — the mean over those files of the smoothed per-file share (over 6 runs), a completed file counting as 100%;

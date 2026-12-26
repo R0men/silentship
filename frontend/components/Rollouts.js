@@ -3,8 +3,19 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { track, trackOnce } from "@/lib/analytics";
-import { apiChangesText, CHANNELS, divergence, groupTitle, notYetOn, pct, STATUS_LABEL } from "@/lib/format";
-import { ChannelTag, Segmented, Severity, ShareBar, TimeAgo } from "./ui";
+import {
+  apiChangesText,
+  channelLabel,
+  CHANNELS,
+  divergence,
+  groupTitle,
+  notYetOn,
+  pct,
+  plural,
+  shortBuild,
+  STATUS_LABEL,
+} from "@/lib/format";
+import { Segmented, Severity, ShareBar, TimeAgo } from "./ui";
 import { useToast } from "./Toast";
 import { useLive, useLiveEvent } from "./Live";
 
@@ -21,45 +32,41 @@ function merge(current, fresh) {
 
 const PAGE = 30;
 
+/** One rollout: a build on one track. Four facts, one per grid module. */
 function Row({ g }) {
-  const href = `/rollouts/${g.channel}/${encodeURIComponent(g.group)}`;
-  const share = g.status === "complete" ? 1 : g.share;
+  const badge = divergence(g) ?? notYetOn(g);
+  // Several builds fit the module only without the last part of their numbers.
+  const from = g.fromBuilds.length > 1 ? g.fromBuilds.map(shortBuild) : g.fromBuilds;
   return (
     <Link
-      className="row"
-      href={href}
+      className="rollout-row"
+      href={`/rollouts/${g.channel}/${encodeURIComponent(g.group)}`}
       onClick={() => track("open_rollout", { channel: g.channel, severity: g.severity, from: "list" })}
     >
-      <Severity value={g.severity} />
-      <div className="row-main">
-        <div className="row-title">
-          <span className="mono">{groupTitle(g)}</span>
-          <ChannelTag channel={g.channel} />
-          {divergence(g) && <span className="tag tag-diverged">{divergence(g)}</span>}
-          {notYetOn(g) && <span className="tag">{notYetOn(g)}</span>}
-        </div>
-        <div className="row-sub">
-          {g.fromBuilds.length ? `from ${g.fromBuilds.join(", ")} · ` : ""}
+      <span>
+        <b className="mono">{groupTitle(g)}</b>
+        <small>
           <TimeAgo date={g.firstSeenAt} prefix="started " />
-        </div>
-      </div>
-      <div className="row-rollout">
-        <div className="row-share">
-          <span className={`rstatus rstatus-${g.status}`}>{STATUS_LABEL[g.status]}</span>
-          <b>{pct(share)}</b>
-        </div>
-        <ShareBar share={share} status={g.status} />
-      </div>
-      <div className="row-counts">
-        <span>
-          <b>{g.files}</b> files
-        </span>
-        <span title={apiChangesText(g)}>
-          <b>{g.uniqueApiChanges}</b> API
-        </span>
-      </div>
-      <span className="row-arrow" aria-hidden="true">
-        →
+        </small>
+      </span>
+      <span>
+        <b>{channelLabel(g.channel)}</b>
+        {g.fromBuilds.length > 0 && <small>from {from.join(", ")}</small>}
+      </span>
+      <span title={apiChangesText(g)}>
+        <b>{g.uniqueApiChanges ? plural(g.uniqueApiChanges, "API change") : "No API changes"}</b>
+        <small>{plural(g.files, "file")}</small>
+      </span>
+      <span>
+        <Severity value={g.severity} />
+        <small>
+          <span className={`rstatus rstatus-${g.status}`}>
+            {STATUS_LABEL[g.status]}
+            {g.status !== "complete" && ` ${pct(g.share)}`}
+          </span>
+          {badge && ` · ${badge}`}
+        </small>
+        {g.status === "rolling" && <ShareBar share={g.share} status={g.status} />}
       </span>
     </Link>
   );
@@ -130,47 +137,45 @@ export default function Rollouts({ initial }) {
   }
 
   return (
-    <section className="changelog" id="rollouts" ref={section}>
-      <div className="section-head">
-        <div>
-          <h2>Rollouts</h2>
+    <section className="section rollouts" id="rollouts" aria-labelledby="rollouts-title" ref={section}>
+      <div className="rollouts-head grid">
+        <div className="rollouts-title">
+          <h2 id="rollouts-title">Rollouts</h2>
           {stats && (
-            <p className="muted">
+            <p>
               {stats.rollouts30d} build{stats.rollouts30d === 1 ? "" : "s"} rolled out in the last 30 days ·{" "}
               {stats.high30d} with high-severity changes
             </p>
           )}
         </div>
-        <div className="filters">
-          <Segmented
-            label="Channel"
-            value={channel}
-            options={[["all", "All"], ...Object.entries(CHANNELS).map(([c, { label }]) => [c, label])]}
-            onChange={(v) => {
-              setChannel(v);
-              load({ reset: true, ch: v });
-            }}
-          />
-          <Segmented
-            label="Severity"
-            value={severity}
-            options={[
-              ["all", "Any"],
-              ["high", "High"],
-              ["medium", "Medium"],
-              ["low", "Low"],
-            ]}
-            onChange={(v) => {
-              setSeverity(v);
-              load({ reset: true, sev: v });
-            }}
-          />
-        </div>
+        <Segmented
+          label="Channel"
+          value={channel}
+          options={[["all", "All"], ...Object.entries(CHANNELS).map(([c, { label }]) => [c, label])]}
+          onChange={(v) => {
+            setChannel(v);
+            load({ reset: true, ch: v });
+          }}
+        />
+        <Segmented
+          label="Severity"
+          value={severity}
+          options={[
+            ["all", "Any"],
+            ["high", "High"],
+            ["medium", "Medium"],
+            ["low", "Low"],
+          ]}
+          onChange={(v) => {
+            setSeverity(v);
+            load({ reset: true, sev: v });
+          }}
+        />
       </div>
 
-      <div className={`rows${loading ? " is-loading" : ""}`}>
+      <div className={`rollout-rows${loading ? " is-loading" : ""}`}>
         {groups.length ? (
-          groups.map((g) => <Row key={`${g.channel}/${g.group}`} g={g} />)
+          groups.map((g) => <Row key={keyOf(g)} g={g} />)
         ) : (
           <div className="empty">
             <b>No rollouts yet.</b> The first crawl records which version every file is on; new builds show up here as

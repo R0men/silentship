@@ -42,7 +42,7 @@ not promise "within minutes" for alerts.
 | Analytics | Umami Cloud (no cookies) | [`analytics.md`](docs/architecture/analytics.md) |
 | Deploy | One VPS: nginx + systemd, GitHub Actions deploys on push to `main` | [`docs/SETUP.md`](docs/SETUP.md) |
 
-Not built yet (see §4): Discord/Teams/Telegram, a generic webhook, GitHub `repository_dispatch`.
+Not built yet (see §4): Discord/Teams/Telegram, a generic webhook.
 
 ## 2. Architecture decisions
 
@@ -119,9 +119,10 @@ Playwright against Office Online as the core of the product is unrealistic:
 - Customers would have to hand over their add-in and test-tenant credentials — a blocker for any enterprise.
 - Swapping in "just updated" files tests nothing: they are already in production.
 
-**Instead — trigger the customer's CI:** on a CDN change, send `repository_dispatch` to the customer's
-GitHub (or a webhook). Their own E2E suite runs in their CI with their credentials. We never touch secrets,
-and they get "tests ran 10 minutes after Microsoft's release". Plus a ready-made GitHub Action template.
+**Instead — trigger the customer's CI:** a GitHub Action in their scheduled workflow asks our public API for a new
+build and starts their own E2E suite, in their CI with their credentials. We never touch secrets: the push variant
+(`repository_dispatch`) would need a token with write access to every customer's repository, so it was dropped
+([`github-action.md`](docs/architecture/github-action.md)). A generic webhook for other CI systems may follow.
 
 **Later — bisection:** when a customer test fails, run it twice with Office.js swapped via `page.route`: the
 previous version from our archive vs. the current one. If it passes with the old one and fails with the
@@ -145,7 +146,7 @@ archive on the server and is never committed here; tests use synthetic fixtures.
 |---|---|---|
 | 0 | Crawler, build stamp, public changelog, RSS | Done |
 | 1 | API-surface diff, severity, watchlist, Slack/email, beta channel | Done |
-| 1.5 | Customer CI trigger + GitHub Action template, multi-region | Not started |
+| 1.5 | Customer CI trigger (GitHub Action), multi-region | Action built, multi-region not started |
 | 2 | Playwright bisection, issue correlation | On demand |
 
 Open items in detail — [`docs/tasks/PLAN.md`](docs/tasks/PLAN.md).

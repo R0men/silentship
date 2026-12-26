@@ -26,7 +26,7 @@ blocked script or dev mode never breaks the page. `trackOnce` sends an event onc
 | Event | When | Data |
 |---|---|---|
 | `view_rollouts` | the "Rollouts" section enters the viewport (`IntersectionObserver`), once per visit | — |
-| `open_rollout` | click on a rollout row (`Rollouts.js`) or the headline link (`Headline.js`) | `channel`, `severity`, `from`: `list` \| `headline` |
+| `open_rollout` | click on a build in the table (`Rollouts.js`) or "What changed" in the facts above it (`ChannelStatus.js`) | `channel`, `severity`, `from`: `list` \| `headline` |
 | `subscribe_start` | first focus in the email field, once per visit | — |
 | `subscribe` | **after** `POST /api/subscribe` succeeded, so failed attempts (400/429) are not counted | `beta` |
 

@@ -1,0 +1,92 @@
+name: "Office.js change trigger"
+description: "Run your add-in's tests when a new Office.js build reaches Microsoft's CDN. No token, no account."
+author: "silentship"
+branding:
+  icon: "radio"
+  color: "gray-dark"
+
+inputs:
+  track:
+    description: "prod (what add-ins load in production) or beta."
+    default: "prod"
+  min-share:
+    description: >-
+      Report a build once this percentage of sampled CDN edges serves it (0-100). Tests load Office.js from an edge
+      too, so with a low value they may still get the previous build.
+    default: "90"
+  min-severity:
+    description: "low (every build), medium or high: the most severe API change a build must have."
+    default: "low"
+  apps:
+    description: >-
+      Only builds that change these APIs, comma-separated: Excel, Word, PowerPoint, Outlook, OneNote, Visio, Common.
+      Empty: any build, including one without API changes.
+    default: ""
+  run-on-first:
+    description: "true: report the current build on the very first run too, instead of only remembering it."
+    default: "false"
+  api-url:
+    description: "Base URL of the API, for a self-hosted silentship."
+    default: "https://silentship.dev/api/v1"
+
+outputs:
+  changed:
+    description: "true when there is a build this workflow has not reported yet."
+    value: ${{ steps.decide.outputs.changed }}
+  build:
+    description: "The newest matching build, e.g. 16.0.20807.15210. Empty when there is none or the API did not answer."
+    value: ${{ steps.check.outputs.build }}
+  previous-builds:
+    description: "The builds it replaces, comma-separated."
+    value: ${{ steps.check.outputs.previous-builds }}
+  severity:
+    description: "low, medium or high; with `apps`, of the changes to those apps."
+    value: ${{ steps.check.outputs.severity }}
+  api-changes:
+    description: "Number of public API changes; with `apps`, only theirs."
+    value: ${{ steps.check.outputs.api-changes }}
+  share:
+    description: "Percentage of sampled CDN edges serving the build."
+    value: ${{ steps.check.outputs.share }}
+  url:
+    description: "The release page with every change."
+    value: ${{ steps.check.outputs.url }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: check
+      shell: bash
+      env:
+        INPUT_TRACK: ${{ inputs.track }}
+        INPUT_MIN_SHARE: ${{ inputs.min-share }}
+        INPUT_MIN_SEVERITY: ${{ inputs.min-severity }}
+        INPUT_APPS: ${{ inputs.apps }}
+        INPUT_API_URL: ${{ inputs.api-url }}
+      run: node "$GITHUB_ACTION_PATH/check.mjs"
+
+    # The cache is the memory between runs: one entry per reported build. An exact hit is a build already
+    # reported; only the prefix matching is a new build; nothing at all is the first run.
+    - id: seen
+      if: steps.check.outputs.build != ''
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/silentship-seen
+        key: ${{ steps.check.outputs.key-prefix }}${{ steps.check.outputs.build }}
+        restore-keys: ${{ steps.check.outputs.key-prefix }}
+
+    - id: decide
+      shell: bash
+      env:
+        BUILD: ${{ steps.check.outputs.build }}
+        MATCHED: ${{ steps.seen.outputs.cache-matched-key }}
+        PREFIX: ${{ steps.check.outputs.key-prefix }}
+        RUN_ON_FIRST: ${{ inputs.run-on-first }}
+        SEEN_DIR: ${{ runner.temp }}/silentship-seen
+      run: bash "$GITHUB_ACTION_PATH/decide.sh"
+
+    - if: steps.decide.outputs.remember == 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/silentship-seen
+        key: ${{ steps.check.outputs.key-prefix }}${{ steps.check.outputs.build }}

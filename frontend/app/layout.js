@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { ToastProvider } from "@/components/Toast";
 import { LiveBadge, LiveProvider } from "@/components/Live";
+import Footer from "@/components/Footer";
 import SectionLink from "@/components/SectionLink";
 import { RSS, SITE, SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -64,31 +65,7 @@ export default function RootLayout({ children }) {
               </nav>
             </header>
             <main>{children}</main>
-            <footer className="footer">
-              <p>
-                Watches the JavaScript layer served from both endpoints: <span className="mono">appsforoffice.microsoft.com</span>{" "}
-                and <span className="mono">officeapis.public.onecdn.static.microsoft</span>. Breakages inside
-                native hosts (Outlook, Excel win32, …) are not visible here.
-              </p>
-              <p>Not affiliated with Microsoft. Metadata and API-surface diffs only — no Microsoft code.</p>
-              <p className="footer-links">
-                <Link href="/notes">Notes</Link>
-                <a href="/rss.xml">RSS</a>
-                <a href={SITE.repo} rel="noopener">
-                  GitHub
-                </a>
-                <a href={`mailto:${SITE.contactEmail}`} title={SITE.contactEmail}>
-                  Contact
-                </a>
-                <a href={SITE.support} rel="noopener">
-                  Support on Ko-fi
-                </a>
-                {/* noindex page: no link equity from every page of the site. */}
-                <Link href="/privacy" rel="nofollow">
-                  Privacy
-                </Link>
-              </p>
-            </footer>
+            <Footer />
           </ToastProvider>
         </LiveProvider>
         {/* Production only, and only counted on the real domain, so localhost visits stay out of the stats. */}

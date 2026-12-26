@@ -161,7 +161,8 @@ curl "${API}/types/Excel.Range"`}</code>
 
       <h2>Other ways to follow</h2>
       <p>
-        No code needed: the <a href="/rss.xml">RSS feed</a> has one item per release, and{" "}
+        In a repository with its own tests, the <Link href="/github-action">GitHub Action</Link> runs them when a new build
+        is out. No code needed: the <a href="/rss.xml">RSS feed</a> has one item per release, and{" "}
         <Link href="/#subscribe">email alerts</Link> can be narrowed to your applications and the APIs your add-in
         uses. Questions or a field you miss: <a href={`${SITE.repo}/issues`}>GitHub issues</a>.
       </p>

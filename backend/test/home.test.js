@@ -10,7 +10,6 @@ let mongo;
 let q;
 let server;
 let live;
-let format;
 
 const base = Date.now() - 6 * 3600_000;
 const at = (min) => new Date(base + min * 60_000);
@@ -42,7 +41,6 @@ beforeAll(async () => {
   q = await import("../src/web/queries.js");
   server = await import("../src/web/server.js");
   live = await import("../src/web/live.js");
-  format = await import("../../frontend/lib/format.js");
   const { rollouts, fileStates, apiChanges } = await (await import("../src/db.js")).db();
 
   // 16.0.2 is rolling on legacy (four files); OneCDN has two of them so far: excel-web with the same bytes,
@@ -97,11 +95,10 @@ describe("home page", () => {
   it("leads with the rolling release, not the complete one before it, and counts it as High", async () => {
     const home = await q.homeSnapshot();
     const prod = home.overview.channels.find((c) => c.channel === "prod");
-    // Headline and card: the rolling build, with the complete one as "previous".
+    // First screen: the rolling build, with the complete one as "previous".
     expect(prod.active).toHaveLength(1);
     expect(prod.active[0]).toMatchObject({ group: "16.0.2", status: "rolling", severity: "high" });
     expect(prod.previous).toMatchObject({ group: "16.0.1", status: "complete" });
-    expect(format.severityPhrase(prod.active[0])).toBe("high-severity API changes");
     // List and counter.
     expect(home.rollouts[0]).toMatchObject({ group: "16.0.2", status: "rolling" });
     expect(home.overview.stats).toEqual({ rollouts30d: 2, high30d: 1 });

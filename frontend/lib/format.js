@@ -105,15 +105,6 @@ export const channelLabel = (channel) => CHANNELS[channel]?.label ?? channel;
 /** "16.0.20606.15070" -> "16.0.20606": enough to name a release in a headline; the full stamp is on its page. */
 export const shortBuild = (b) => b?.split(".").slice(0, 3).join(".") ?? b;
 
-/** What a release does to the API, in a few words for the home headline ("…: 1% of sampled edges, <this>."). */
-export function severityPhrase(g) {
-  // High without API changes: a removed file or new loader security defaults.
-  if (g.severity === "high" || g.severity === "medium") {
-    return g.uniqueApiChanges ? `${g.severity}-severity API changes` : `${g.severity} severity`;
-  }
-  return g.uniqueApiChanges ? "no breaking API changes" : "no public API changes";
-}
-
 const KIND_PHRASE = {
   removed: "removed",
   added: "added",

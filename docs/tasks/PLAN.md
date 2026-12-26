@@ -7,7 +7,7 @@ An index of work agreed in `TECH.md` but not done. Unlike [`../changelog/changel
 | # | Task | Phase | Status | Priority |
 |---|---|---|---|---|
 | 3 | Weekly digest "What changed in Office.js this week" (email + RSS) | 1 | not started | 🟡 |
-| 4 | Customer CI trigger: `repository_dispatch` / generic webhook + a GitHub Action template | 1.5 | not started | 🟠 |
+| 4 | Customer CI trigger: a GitHub Action that polls the public API ([`github-action.md`](../architecture/github-action.md)); a generic webhook for other CI systems is not started | 1.5 | Action deployed 2026-12-26 | 🟠 |
 | 5 | Multi-region: crawl from 2–3 locations (EU/US/Asia), compare regions | 1.5 | not started | 🟡 |
 | 6 | Playwright bisection (`page.route`, old version from the archive vs. new) | 2 | on demand | 🔵 |
 | 7 | Correlation with `OfficeDev/office-js` issues | 2 | on demand | 🔵 |
@@ -16,9 +16,8 @@ An index of work agreed in `TECH.md` but not done. Unlike [`../changelog/changel
 | 10 | CDN incidents: show short outages (e.g. a file 404 on most edges for one run) as their own events | 1 | not started | 🟠 nobody else records these |
 | 11 | `/reference` hub at scale: pagination or collapsed namespaces, a short cache in `listApiTypes` | — | not started | 🟡 once a big build adds hundreds of types |
 | 13 | Outlook API surface: reflect the mailbox API that Outlook host files build only on host init | 1 | deployed 2026-12-13; emails held (`OUTLOOK_ALERTS=off`) | 🔴 Outlook is effectively untracked |
-| 14 | Admin panel: write, edit and publish notes from the site instead of a commit per note | — | built 2026-12-22, not deployed ([`notes.md`](../architecture/notes.md)) | 🟠 every note needs a session and a deploy |
 
-Order: **4** next, the rest as signals come in.
+Order: **4** (try the Action in a real add-in repository), the rest as signals come in.
 
 ## 10. CDN incidents
 
@@ -159,28 +158,3 @@ of its file is analysed (~0.2–0.4 s per Outlook file), so a deploy costs no bu
 
 Step 7 (deployed 2026-12-13): watch the next Outlook rollout on the site and in Slack; then set
 `OUTLOOK_ALERTS` to a test address on the server, then `on`; then answer the user who reported it.
-
-## 14. Admin panel for notes
-
-**Problem (owner, 2026-12-21).** A note is a Markdown file in `frontend/content/notes/`, read at build time.
-Publishing or fixing one means a commit, a push and a full deploy, done through a Claude session each time.
-
-**Goal.** A private admin page where the owner writes a note, previews it as the site will show it, saves a
-draft and publishes it without a deploy.
-
-**Built as** [`../architecture/notes.md`](../architecture/notes.md): MongoDB, an emailed code, a draft from a
-rollout. Left for the deploy: `ADMIN_EMAIL` in the server's `.env`, the `/api/admin/` location of
-`deploy/nginx-silentship.conf` in nginx (without it notes over 16 KB are refused). Remove this section once live.
-
-**Decided before building.**
-- Storage: notes in MongoDB (a `notes` collection, served by the API and rendered on request with a short
-  cache) or kept in git and committed by the panel through the GitHub API. The first drops the deploy; the
-  second keeps history in the repository.
-- Access: one owner. Sign-in by an emailed code like the alert settings, limited to an address from
-  `.env`, or basic auth in nginx on `/admin`. Nothing under `/admin` in the sitemap or robots-allowed.
-- Same rules as now: front matter fields (`title`, `seoTitle`, `description`, `keywords`, `date`,
-  `checked`, `builds`) validated as `lib/notes.js` does; no Microsoft code in a note; sitemap, RSS and
-  `llms.txt` pick up a published note without a rebuild.
-- Helpers worth having: a draft started from a rollout (build, dates, the API change table filled in from
-  the data), so the owner writes only the explanation.
-- Existing notes move over once, with their slugs and dates unchanged.

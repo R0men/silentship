@@ -1,9 +1,11 @@
-import Scene from "@/components/Scene";
+import Fog from "@/components/Fog";
 import Subscribe from "@/components/Subscribe";
 import Headline from "@/components/Headline";
 import ChannelStatus from "@/components/ChannelStatus";
 import LatestNotes from "@/components/LatestNotes";
 import Rollouts from "@/components/Rollouts";
+import HowItWorks from "@/components/HowItWorks";
+import ActionTeaser from "@/components/ActionTeaser";
 import JsonLd from "@/components/JsonLd";
 import { apiGetOr } from "@/lib/api";
 import { website } from "@/lib/jsonLd";
@@ -28,26 +30,27 @@ export const metadata = {
 const JSON_LD = website("Office.js CDN change monitor: builds, rollouts and API-surface diffs.");
 
 export default async function Home() {
-  // One snapshot for the headline, the cards and the list: the same one /api/live pushes afterwards.
+  // One snapshot for the headline, the facts and the table: the same one /api/live pushes afterwards.
   const initial = await apiGetOr("/api/home", null);
 
   return (
     <>
       <JsonLd data={JSON_LD} />
-      <section className="hero">
-        <Scene className="scene" />
+      <section className="hero grid">
         <div className="hero-copy">
           <Headline initial={initial} />
           <Subscribe />
         </div>
-        <a className="scroll-cue" href="#status">
-          <span aria-hidden="true">↓</span> Live status of both channels
-        </a>
+        <Fog />
       </section>
 
       <ChannelStatus initial={initial} />
 
       <Rollouts initial={initial} />
+
+      <HowItWorks />
+
+      <ActionTeaser />
 
       <LatestNotes />
     </>

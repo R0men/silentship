@@ -30,6 +30,11 @@
 
 ## History
 
+- **2026-12-26** — [2026-12-26.md](2026-12-26.md)
+  - `[Feature]` GitHub Action: a new Office.js build starts an add-in's own tests; `/github-action`
+  - `[Style]` Home page on one grid: a headline that says what the site is for, four facts and the rollouts as one block, how it works, readable text
+  - `[Style]` A fog of dots on the first screen, a halftone wave and a light footer on every page
+
 - **2026-12-22** — [2026-12-22.md](2026-12-22.md)
   - `[Docs]` Note: Microsoft will require the new Office.js URL, what to check before May 2027
   - `[Feature]` Admin page `/admin`: notes are written, previewed and published without a deploy

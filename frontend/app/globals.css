@@ -1,23 +1,27 @@
 /*
- * Flat dark design: no card backgrounds or boxes. Hierarchy comes from type, spacing and the occasional
- * hairline divider. The only bright element is white: the 3D backdrop, the primary button, key numbers.
+ * Dark and flat: no card backgrounds, hierarchy from type, spacing and hairlines, everything on one grid (.grid).
+ * The dots are the accent and appear twice: the hero figure and the wave that turns into the footer, the only light
+ * surface (--paper). Colour is for severity only.
  */
 
 :root {
   color-scheme: dark;
   --bg: #060607;
   --text: #f4f4f5;
-  --muted: #8d8f98;
-  --faint: #55575f;
+  --muted: #a3a5ae;
+  --faint: #7c7e88;
   --hairline: rgba(255, 255, 255, 0.08);
   --high: #ff5b6b;
   --medium: #f2b544;
-  --low: #8d8f98;
+  --low: #a3a5ae;
   --ok: #4ade80;
   --sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: var(--font-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --col: 1120px;
   --gutter: 28px;
+  --gap: 24px;
+  --paper: #ececee;
+  --ink: #17181a;
 }
 
 * {
@@ -66,8 +70,7 @@ a {
 /* ---------- Shell ---------- */
 
 .nav,
-main,
-.footer {
+main {
   width: 100%;
   max-width: calc(var(--col) + 2 * var(--gutter));
   margin: 0 auto;
@@ -114,38 +117,6 @@ main {
   padding-bottom: 96px;
 }
 
-.footer {
-  padding-top: 32px;
-  padding-bottom: 48px;
-  color: var(--faint);
-  font-size: 13px;
-}
-.footer::before {
-  content: "";
-  display: block;
-  height: 1px;
-  background: var(--hairline);
-  margin-bottom: 28px;
-}
-.footer p {
-  margin: 4px 0;
-}
-.footer .footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-  margin-top: 12px;
-}
-/* Every footer link alike: the footer's faint text colour, no underline until hover. */
-.footer .footer-links a {
-  color: var(--faint);
-  text-decoration: none;
-}
-.footer .footer-links a:hover {
-  color: var(--muted);
-  text-decoration: underline;
-}
-
 /* Headings for screen readers and crawlers where the visible label is a tab or a column header. */
 .sr-only {
   position: absolute;
@@ -159,62 +130,433 @@ main {
   border: 0;
 }
 
-/* ---------- Hero ---------- */
+/* ---------- Grid ---------- */
 
 /*
- * The hero fills the first screen (below the 76px nav). svh, not vh: on phones vh includes the area
- * behind the browser toolbar, which would push the bottom of the hero off screen.
+ * Twelve columns, used as four modules of three. On the home page and in the footer every block starts on a module
+ * line; .thirds continues the same lines inside the last three modules.
  */
-.hero {
-  position: relative;
-  min-height: calc(100vh - 76px);
-  min-height: calc(100svh - 76px);
-  display: flex;
-  align-items: center;
-  /* Symmetric, so the vertical centre of the text is the centre of the hero (the figure aligns to it). */
-  padding: 72px 0;
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap);
 }
-/* Figure to the right of the text, vertically centred on it. Overflow is clipped at the window edge. */
-.scene {
-  position: absolute;
-  top: 50%;
-  right: calc(-1 * var(--gutter) - 6vw);
-  width: min(900px, 74vw);
-  height: min(720px, 86vh);
-  transform: translateY(-50%);
+.thirds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--gap);
+}
+
+/* ---------- Footer ---------- */
+
+/* The only light surface: the wave (components/Wave.js) is its upper edge, drawn in the same --paper. */
+.wave {
+  display: block;
+  width: 100%;
+  height: clamp(110px, 13vw, 180px);
   pointer-events: none;
-  z-index: 0;
-  /* Fade the figure into the page so it never reads as a boxed image. */
-  mask-image: radial-gradient(closest-side, black 62%, transparent 100%);
 }
-.scroll-cue {
-  position: absolute;
-  left: 0;
-  bottom: 32px;
+.footer-body {
+  margin-top: -1px; /* no seam between the canvas and the block at fractional heights */
+  background: var(--paper);
+  color: var(--ink);
+}
+.footer-inner {
+  max-width: calc(var(--col) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 24px var(--gutter) 32px;
+  font-size: 14px;
+}
+.footer-nav > * {
+  grid-column: span 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.footer-nav p {
+  margin: 0 0 4px;
+  color: #5d5f67;
+}
+.footer-nav .footer-lead {
+  gap: 16px;
+}
+.footer-nav .footer-lead p {
+  max-width: 14ch;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+.btn.btn-dark {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--faint);
-  transition: color 0.15s;
+  background: var(--ink);
+  color: #fff;
 }
-.scroll-cue:hover {
-  color: var(--text);
+.footer-nav nav a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.scroll-cue span {
-  display: inline-block;
-  animation: nudge 2.4s ease-in-out infinite;
+.footer-legal {
+  margin: 32px 0 0;
+  color: #5d5f67;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
 }
-@keyframes nudge {
-  50% {
-    transform: translateY(4px);
-  }
+.footer ::selection {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* ---------- Home: first screen ---------- */
+
+/* The whole first screen under the 76px nav: the first divider starts below it. */
+.hero {
+  position: relative;
+  align-items: center;
+  min-height: calc(100svh - 76px);
+  padding: 48px 0;
 }
 .hero-copy {
   position: relative;
   z-index: 1;
-  max-width: 700px;
+  grid-column: 1 / span 6;
 }
+.hero-copy .subscribe {
+  max-width: calc((100% - 5 * var(--gap)) / 6 * 5 + 4 * var(--gap)); /* five of its six columns */
+}
+.hero-title {
+  margin: 0 0 40px;
+  font-size: clamp(38px, 4.6vw, 62px);
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.hero-title .eyebrow {
+  display: flex;
+  align-items: center;
+  margin-bottom: 24px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+/* Where the fog gathers: the right half up to the edge of the window. Empty; Fog.js reads its box. */
+.scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 50vw;
+  height: min(860px, 108%);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+/* The whole first screen, nav included, behind everything. */
+.fog {
+  position: absolute;
+  z-index: -1;
+  top: -76px;
+  left: 50%;
+  width: 100vw;
+  height: calc(100% + 76px);
+  margin-left: -50vw;
+  pointer-events: none;
+}
+
+/* The CDN right now: the top of the rollouts block, so nothing but space parts it from the table. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px var(--gap);
+  padding: 28px 0 0;
+  border-top: 1px solid var(--hairline);
+}
+.stats + .section {
+  padding-top: 64px;
+  border-top: 0;
+}
+.stat h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.stat-value {
+  margin: 8px 0 6px;
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+.stat-note {
+  display: block;
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.stat-note .share {
+  margin: 4px 0 10px;
+}
+.stat-note .sev {
+  margin-right: 10px;
+}
+a.stat-note:hover,
+.stat-more,
+.stat-next {
+  color: var(--text);
+}
+.stat-more {
+  white-space: nowrap;
+}
+.stat-next {
+  display: block;
+}
+.stat-note:hover .stat-more {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Home: sections ---------- */
+
+.section {
+  /* The heading and the first line of every column share a baseline. */
+  align-items: baseline;
+  padding: 64px 0 72px;
+  border-top: 1px solid var(--hairline);
+}
+.section:has(.code) {
+  align-items: start;
+}
+.section:last-child {
+  padding-bottom: 24px;
+}
+.rail {
+  grid-column: 1 / span 3;
+}
+.section-body {
+  grid-column: 4 / -1;
+  min-width: 0;
+}
+.section h2 {
+  font-size: 26px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.section h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.section p {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  color: var(--muted);
+  overflow-wrap: break-word; /* long identifiers stay in their column */
+}
+.rail p {
+  margin: 12px 0 20px;
+}
+.rail .lede-link {
+  font-size: 14.5px;
+  white-space: normal;
+}
+
+/* Dividers: one full-width hairline per row and per section, nothing shorter. The line under the last row is the
+   next section's own, so the table has no bottom line. */
+.rollouts {
+  padding-bottom: 0;
+}
+.rollouts-head {
+  align-items: end;
+  padding-bottom: 20px;
+}
+.rollouts-title {
+  grid-column: 1 / span 6;
+}
+.rollouts-head .seg {
+  grid-column: span 3;
+}
+.rollout-rows {
+  transition: opacity 0.2s;
+}
+.rollout-rows.is-loading {
+  opacity: 0.45;
+}
+.rollout-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px var(--gap);
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
+}
+.rollout-row b,
+.rollout-row .sev {
+  display: flex;
+  align-items: center;
+  min-height: 22px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.rollout-row b.mono {
+  font-weight: 500;
+}
+.rollout-row .sev {
+  font-size: 14px;
+}
+.rollout-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.rollout-row small .rstatus {
+  font-size: inherit;
+}
+.rollout-row .share {
+  margin-top: 10px;
+}
+.rollout-row:hover b.mono {
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 4px;
+}
+
+ol.thirds,
+.points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.code {
+  grid-column: span 2;
+  margin: 0;
+  padding: 20px 24px;
+  overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  color: #d5d6da;
+  font: 12.5px/1.6 var(--mono);
+}
+.points li + li {
+  margin-top: 28px;
+}
+.note-item time {
+  font-size: 14px;
+  color: var(--muted);
+}
+.note-item h3 {
+  margin-top: 8px;
+}
+.note-item:hover h3 {
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 4px;
+}
+
+/* ---------- Rollout share ---------- */
+
+.share {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 80px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.share-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: #fff;
+  transition: width 0.4s ease;
+}
+.share-abandoned .share-fill {
+  background: var(--faint);
+}
+
+/* Narrow modules: a full build number still has to fit one. */
+@media (max-width: 1000px) {
+  .stat-value {
+    font-size: 17px;
+  }
+  .rollouts-head .seg {
+    gap: 6px 12px;
+  }
+}
+@media (max-width: 380px) {
+  .stat-value,
+  .rollout-row b.mono {
+    font-size: 15px;
+  }
+}
+@media (max-width: 820px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero {
+    align-items: end;
+    padding: 0 0 40px;
+  }
+  .hero-copy,
+  .rail,
+  .section-body {
+    grid-column: 1 / -1;
+  }
+  .hero-copy .subscribe {
+    max-width: none;
+  }
+  .hero-title {
+    margin-bottom: 28px;
+  }
+  /* Above the headline instead of beside it. */
+  .scene {
+    position: static;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: 100%;
+    height: 38svh;
+    transform: none;
+  }
+  .section {
+    row-gap: 32px;
+    padding: 56px 0 64px;
+  }
+  ol.thirds,
+  .thirds:has(> .code),
+  .thirds:has(> .note-item) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 32px;
+  }
+  .code {
+    grid-column: auto;
+  }
+  .rollouts {
+    padding-bottom: 0;
+  }
+  .rollouts-head {
+    row-gap: 12px;
+  }
+  .rollouts-title,
+  .rollouts-head .seg {
+    grid-column: 1 / -1;
+  }
+  .rollout-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .footer-nav {
+    row-gap: 28px;
+  }
+  .footer-nav > * {
+    grid-column: span 6;
+  }
+}
+
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -223,13 +565,6 @@ main {
   font-size: 13px;
   color: var(--muted);
   letter-spacing: 0.01em;
-}
-/* The hero's eyebrow sits inside its h1 (components/Headline.js): a line of its own, in the eyebrow's type. */
-.hero-title .eyebrow {
-  display: flex;
-  width: fit-content;
-  font-weight: 400;
-  line-height: 1.4;
 }
 h1 {
   margin: 0 0 24px;
@@ -240,12 +575,6 @@ h1 {
 }
 .muted-h {
   color: var(--faint);
-}
-.lede {
-  margin: 0 0 40px;
-  max-width: 500px;
-  font-size: 17px;
-  color: var(--muted);
 }
 
 /* ---------- Subscribe ---------- */
@@ -347,95 +676,7 @@ h1 {
   }
 }
 
-.status {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 48px 64px;
-  padding: 48px 0 88px;
-  border-top: 1px solid var(--hairline);
-}
-.status-down {
-  padding: 40px 0 80px;
-  border-top: 1px solid var(--hairline);
-}
-.channel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-.label {
-  font-size: 13px;
-  font-weight: 500;
-}
-.label .faint {
-  font-family: var(--mono);
-  font-size: 12px;
-  margin-left: 6px;
-}
-.live {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.build {
-  font-family: var(--mono);
-  font-size: clamp(28px, 3.6vw, 40px);
-  letter-spacing: -0.04em;
-  line-height: 1.1;
-}
-.channel-meta {
-  margin-top: 10px;
-  font-size: 13.5px;
-}
-.channel-rollout {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 4px 16px;
-  margin-top: 22px;
-  font-size: 13.5px;
-}
-.channel-rollout .share {
-  grid-column: 1 / -1;
-  margin-top: 6px;
-}
-.channel-previous {
-  display: block;
-  margin-top: 12px;
-  font-size: 13px;
-}
-.channel-previous:hover .mono,
-.channel-rollout:hover .mono {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--faint);
-}
-
 /* ---------- Rollout share ---------- */
-
-.share {
-  position: relative;
-  display: block;
-  height: 2px;
-  width: 100%;
-  min-width: 80px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
-  overflow: hidden;
-}
-.share-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: #fff;
-  border-radius: 2px;
-  transition: width 0.4s ease;
-}
-.share-abandoned .share-fill {
-  background: var(--faint);
-}
 .rstatus {
   font-size: 12px;
   color: var(--muted);
@@ -466,57 +707,6 @@ h1 {
   stroke-linejoin: round;
   stroke-linecap: round;
   opacity: 0.85;
-}
-
-/* ---------- Notes on the home page ---------- */
-
-.home-notes {
-  padding: 48px 0 88px;
-  border-top: 1px solid var(--hairline);
-}
-.home-notes .section-head > a {
-  font-size: 14px;
-  text-decoration: none;
-}
-.home-notes .section-head > a:hover {
-  color: var(--text);
-}
-.note-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-.note-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-  border: 1px solid var(--hairline);
-  border-radius: 10px;
-  text-decoration: none;
-  color: inherit;
-  transition: border-color 0.15s, background 0.15s;
-}
-.note-card:hover {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.02);
-}
-.note-card time {
-  font-size: 12px;
-}
-.note-card-title {
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.35;
-}
-.note-card-text {
-  font-size: 14px;
-  line-height: 1.5;
-}
-@media (max-width: 820px) {
-  .note-cards {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* ---------- Changelog ---------- */
@@ -575,82 +765,6 @@ h2 {
   bottom: -2px;
   height: 1px;
   background: currentColor;
-}
-
-.rows {
-  transition: opacity 0.2s;
-}
-.rows.is-loading {
-  opacity: 0.45;
-}
-.row {
-  display: grid;
-  /* Fixed tracks: every row is its own grid, so an auto column would shift with the digit count. */
-  grid-template-columns: 90px minmax(0, 1fr) 180px 168px 24px;
-  align-items: center;
-  gap: 24px;
-  padding: 20px 0;
-  border-top: 1px solid var(--hairline);
-}
-.row:last-child {
-  border-bottom: 1px solid var(--hairline);
-}
-.row-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 16px;
-}
-.row-sub {
-  margin-top: 2px;
-  font-size: 13px;
-  color: var(--faint);
-}
-.row-rollout {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.row-share {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 13px;
-}
-.row-share b {
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-.row-counts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  font-size: 13.5px;
-  color: var(--faint);
-  white-space: nowrap;
-}
-.row-counts b {
-  display: inline-block;
-  min-width: 3ch;
-  text-align: right;
-  color: var(--text);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-.row-arrow {
-  color: var(--faint);
-  transition:
-    transform 0.2s,
-    color 0.2s;
-}
-.row:hover .row-arrow {
-  color: var(--text);
-  transform: translateX(4px);
-}
-.row:hover .row-title .mono {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--faint);
 }
 
 .more {
@@ -1003,47 +1117,17 @@ h2 {
   :root {
     --gutter: 20px;
   }
-  .hero {
-    align-items: flex-start;
-    padding: 32px 0 88px;
-  }
-  /* Behind the lower half of the hero, faint, so the headline stays readable. */
-  .scene {
-    top: auto;
-    bottom: 0;
-    right: auto;
-    left: calc(-1 * var(--gutter));
-    width: 100vw;
-    height: 44%;
-    transform: none;
-    opacity: 0.4;
-  }
   .nav nav {
     gap: 18px;
   }
   .nav nav .nav-api {
     display: none;
   }
-  .lede {
-    font-size: 16px;
-    margin-bottom: 32px;
-  }
   .field {
     gap: 10px;
   }
   .field input {
     font-size: 16px; /* below 16px iOS zooms the page on focus */
-  }
-  .status {
-    grid-template-columns: 1fr;
-    gap: 40px;
-    padding: 40px 0 64px;
-  }
-  .channel-head {
-    flex-wrap: wrap;
-  }
-  .build {
-    font-size: 26px;
   }
   .release-build {
     font-size: 32px;
@@ -1061,17 +1145,6 @@ h2 {
   }
   .filters {
     gap: 12px 24px;
-  }
-  .row {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-  .row-arrow {
-    display: none;
-  }
-  .row-counts {
-    grid-template-columns: auto auto;
-    justify-content: start;
   }
   .table .tr,
   .table.hosts-table .tr {
@@ -1130,9 +1203,6 @@ h2 {
 .muted-h {
   font-variant-numeric: tabular-nums;
 }
-.lede .mono {
-  color: var(--text);
-}
 .lede-link {
   color: var(--text);
   white-space: nowrap;
@@ -1163,8 +1233,7 @@ h2 {
   font-size: 12.5px;
   color: var(--faint);
 }
-.fineprint a,
-.footer a {
+.fineprint a {
   color: var(--muted);
   text-decoration: underline;
   text-decoration-color: var(--faint);
@@ -1407,10 +1476,6 @@ h2 {
 .post-more li:last-child {
   margin-bottom: 0;
 }
-/* …and the same 40px down to the footer's divider (8px here + the footer's 32px padding above it). */
-main:has(.post) {
-  padding-bottom: 8px;
-}
 .post-more h2 {
   font-size: 15px;
   margin: 0 0 8px;
@@ -1475,7 +1540,6 @@ main:has(.post) {
   margin: 6px 0 0;
   color: var(--muted);
 }
-
 
 /* ---------- API type pages (/reference) ---------- */
 

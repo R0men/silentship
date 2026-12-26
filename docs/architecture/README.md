@@ -4,8 +4,8 @@ How the code works, module by module — as opposed to [`../SETUP.md`](../SETUP.
 and [`../VERIFY.md`](../VERIFY.md) (manual checks). Product decisions, scope and roadmap are in
 [`../../TECH.md`](../../TECH.md); this folder covers the implementation file by file.
 
-Current scope: phase 0 and the core of phase 1 from `TECH.md` §4. Multi-region (only a `region` tag in the
-data), the CI trigger, bisection and issue correlation are out of scope. API type pages (`/reference`) are
+Current scope: phase 0 and the core of phase 1 from `TECH.md` §4. The CI trigger of phase 1.5 is
+built as a GitHub Action. Multi-region (only a `region` tag in the data), bisection and issue correlation are out of scope. API type pages (`/reference`) are
 built — [`seo.md`](seo.md), [`web.md`](web.md).
 
 ## Modules
@@ -20,6 +20,7 @@ built — [`seo.md`](seo.md), [`web.md`](web.md).
 | [`data.md`](data.md) | MongoDB collections and indexes, the git archive | `backend/src/db.js`, `backend/src/archive/git-archive.js` |
 | [`notes.md`](notes.md) | Notes in MongoDB, the owner's admin page `/admin`: sign-in, drafts, publishing | `backend/src/notes.js`, `backend/src/web/admin.js`, `frontend/components/{Admin,NoteEditor}.js` |
 | [`web.md`](web.md) | JSON API, the public `/api/v1`, RSS, SSE `/api/live`, `/health`, the single source of numbers | `backend/src/web/*` |
+| [`github-action.md`](github-action.md) | The GitHub Action that runs a customer's tests on a new build: polling, memory in the cache | `action/*`, `frontend/app/github-action/page.js` |
 | [`frontend.md`](frontend.md) | The Next.js site: pages, proxy to the backend, live updates, design | `frontend/*` |
 | [`seo.md`](seo.md) | Metadata, canonical URLs, Open Graph, generated `sitemap.xml`, `robots.txt`, `llms.txt` | `frontend/app/{layout,page,sitemap,robots,opengraph-image}.js`, `frontend/app/llms.txt/route.js`, `frontend/lib/site.js` |
 | [`analytics.md`](analytics.md) | Umami: the script, events, privacy | `frontend/app/layout.js`, `frontend/lib/analytics.js` |

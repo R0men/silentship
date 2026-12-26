@@ -9,7 +9,7 @@ Code: `frontend/` — Next.js 16 (App Router, Turbopack), React 19, JavaScript. 
 
 | Route | File | Rendering |
 |---|---|---|
-| `/` | `app/page.js` — headline with live numbers, subscribe form, channel status, rollout feed, the 3 newest notes (`components/LatestNotes.js`); all from one `/api/home` snapshot, then `/api/live` | SSR on every request (`force-dynamic`) |
+| `/` | `app/page.js` — first screen: the headline, the subscribe form and the figure fill it; under it the CDN right now in four facts (`components/ChannelStatus.js`); sections (`components/Section.js`): builds (`components/Rollouts.js`), how it works (`components/HowItWorks.js`), the GitHub Action (`components/ActionTeaser.js`), the 3 newest notes (`components/LatestNotes.js`). Data is one `/api/home` snapshot, then `/api/live` | SSR on every request (`force-dynamic`) |
 | `/rollouts/[channel]/[group]` | `app/rollouts/[channel]/[group]/page.js` — one release of a track (`prod`, `beta`): a progress bar per endpoint (appsforoffice, onecdn; `legacy`/`onecdn` in the data) with share and completion time, facts, one file table, "Host files byte-identical on both endpoints" or the files of this build that differ, files "not yet on" an endpoint still on an older build, the `loader-flags-changed` notice only when the flags changed. `/rollouts/onecdn-prod/*` and `/rollouts/onecdn-beta/*` → 301 to the track's page (`redirects` in `next.config.mjs`) | SSR on every request |
 | `/reference` | `app/reference/page.js` — hub by build, newest first: the types each build changed, with their severity in that build; two filters in `components/HubFilter.js`: the application (All apps, Excel, Word, PowerPoint, Outlook, OneNote, Visio, "Common API"; each type's `app` from `/api/types`, the same rule as alerts; only those with changes; kept in the hash, `/reference#excel`) and every change by default or "Documented only"; both CSS only, every row stays in the HTML, build headers carry counts and severity per application (`data-for`); the latest 4 builds open, older ones in one `<details>`; "new" on types first changed in the last 7 days; an A–Z index of every changed type at the end. Data: `builds` per type from `/api/types` | SSR on every request |
 | `/settings` | `app/settings/page.js`, `components/Settings.js` — a subscriber's channels, minimum severity, applications (checkboxes, all ticked = no filter) and watchlist; token from `#token=…` (then removed from the address bar), from this browser's memory (`lib/account.js`, localStorage) or from a sign-in code (`components/SignIn.js`); `?welcome=1` after confirming shows "You're subscribed"; "Forget this browser" clears the memory ([`alerts.md`](alerts.md)). "Alerts" in the nav (hidden on phones ≤ 420 px) and "Manage your alerts" under the subscribe form lead here; a remembered subscriber sees their address instead of the form (`components/Subscribe.js`). `noindex`, not in the sitemap | static at build time |
@@ -18,22 +18,22 @@ Code: `frontend/` — Next.js 16 (App Router, Turbopack), React 19, JavaScript. 
 | `/notes/[slug]` | `app/notes/[slug]/page.js` — one note: Markdown from `/api/notes/:slug` rendered by `renderNote` (`lib/noteText.js`); unknown slug → 404 | SSR on every request |
 | `/admin` | `app/admin/page.js`, `components/Admin.js`, `components/NoteEditor.js` — the owner writes and publishes notes ([`notes.md`](notes.md)). `noindex`, disallowed in `robots.txt`, cannot be framed | static at build time |
 | `/developers` | `app/developers/page.js` — documentation of the public API `/api/v1` ([`web.md`](web.md)): basics, limits, the compatibility rule, fields, errors; linked as "API" in the nav (hidden on narrow screens, like RSS was; RSS moved to the footer) | static at build time |
+| `/github-action` | `app/github-action/page.js` — how to use the GitHub Action ([`github-action.md`](github-action.md)): the example workflow (`lib/actionExample.js`, also on the home page), inputs, outputs, limits | static at build time |
 | `/privacy` | `app/privacy/page.js`; operator details in `lib/site.js` | static at build time |
 | `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/opengraph-image` | [`seo.md`](seo.md) | — |
 
 **One UI for both endpoints.** The crawler has four channels, but the site shows two tracks — production and
 beta (`CHANNELS` in `lib/format.js`) — because the legacy and OneCDN endpoints serve byte-identical host files
-(`ENDPOINTS`: `appsforoffice.microsoft.com`, `officeapis.public.onecdn.static.microsoft`). The home page has two
-cards. With nothing in flight, the card's build is the stable one, then "Same build on appsforoffice and onecdn" or each
-endpoint's build, and the newest release with how it ended ("Complete 16.0.20606.15070", completion time, a full
-bar). With a release in flight, the build is the one the track settled on (what the oldest such release started
-from), with a share bar per release. The list has one row per
-track and build; a row carries an endpoint badge (`divergence`: "N files differ", "loader flags changed") only
-when the endpoints diverge on the same build, and a neutral "not yet on onecdn" (`notYetOn`) while one endpoint
-still serves files on an older build. API counts everywhere are unique changes first, files second
-(`apiChangesText`: "5 API changes in 19 files"). There is no endpoint filter. A card with a release in flight
-shows "Rolling out 16.0.20619 → 16.0.20626", its progress per endpoint (`endpointProgress`: "appsforoffice 44% · onecdn
-51% of edges") and under it "previous: 16.0.20612 complete" (`overview.previous`). A build is named per endpoint
+(`ENDPOINTS`: `appsforoffice.microsoft.com`, `officeapis.public.onecdn.static.microsoft`). The home page has
+one block for the CDN. On top, four facts: production and beta (the build each track settled on, then "Complete since …", or
+the release in flight with a share line and its progress per endpoint, `endpointProgress`: "appsforoffice 44% · onecdn 51% of
+edges"), the release in flight or the newest one, and the last check ("Same build on both endpoints" only between
+rollouts). Under them, with no divider, the list (`components/Rollouts.js`): a row per rollout, i.e. per build and track, with its four facts on
+the module lines (build, track, API changes, severity and status); a row names an endpoint
+difference (`divergence`: "N files differ", "loader flags changed") only when the endpoints diverge on the same build, and
+a neutral "not yet on onecdn" (`notYetOn`) while one endpoint still serves files on an older build. API counts everywhere
+are unique changes first, files second (`apiChangesText`: "5 API changes in 19 files"; a tooltip in the list). There is no
+endpoint filter. A build is named per endpoint
 only where it is settled ("appsforoffice 16.0.20626 (complete) · onecdn rolling out, 51%"): `endpoints[].build` is one
 file, `office.js`, and can finish long before the host files, so it never names an endpoint's build mid-rollout.
 
@@ -73,7 +73,7 @@ and `llms.txt` answer with an error rather than without notes; the home and roll
 
 ## Live updates
 
-One `EventSource` per tab (`components/Live.js`, `LiveProvider`): the headline, channel status and feed
+One `EventSource` per tab (`components/Live.js`, `LiveProvider`): the headline, facts and the table
 update in place; a rollout page calls `router.refresh()` (`LiveRefresh`).
 
 **Nav "Rollouts"** is `SectionLink`: a plain `#rollouts` anchor on the home page, so every click scrolls there
@@ -83,25 +83,38 @@ update in place; a rollout page calls `router.refresh()` (`LiveRefresh`).
 server-rendered HTML shows (bots and link previews must not read "Offline"); `live` once the stream answers;
 `offline` only after a real stream error (EventSource keeps reconnecting).
 
-**Headline with live numbers** (`components/Headline.js`): "Office.js 16.0.20619 is rolling out: 1% of sampled
-edges, high-severity API changes." (`severityPhrase`) — production first, else "… is rolling out on beta: …",
-and a quiet-time variant that leads with the newest production release ("Latest: Office.js 16.0.20710 — 15 API
-changes, none breaking.", when it reached every sampled edge, a link to its page). Any release the RSS feed or an alert has (confirmed, rolling on either endpoint)
-leads here: the headline, cards, list and the "N with high-severity changes" counter all read one snapshot,
-and a live snapshot older than the server render never replaces it (also in the list's counter). The
-wording is deliberately about the CDN's share, not users': we measure edge responses, and a user gets the
-new version when Office next loads the add-in from such an edge.
+**Headline** (`components/Headline.js`): the h1 is a fixed promise under a live line, "Office.js changelog · no rollout in
+progress" or "… · rolling out, 37% of sampled edges" (`mainRollout`: production first, then beta). Any release the RSS feed
+or an alert has (confirmed, rolling on either endpoint) shows there: the headline, facts, table and the "N with
+high-severity changes" counter all read one snapshot, and a live snapshot older than the server render never replaces it
+(also in the list's counter). The wording is deliberately about the CDN's share, not users': we measure edge responses, and
+a user gets the new version when Office next loads the add-in from such an edge.
 
 ## Design
 
-Dark and flat — no component backgrounds or boxes; hierarchy comes from type (Inter, JetBrains Mono),
-spacing and thin dividers. The hero has a pseudo-3D torus knot of white dots on a 2D canvas (`Scene.js`,
-perspective projection, no WebGL or dependencies) that stops when off-screen and under
-`prefers-reduced-motion`. The product name in the UI is **silentship** (`silentship.dev` only as an address).
+Dark and flat: no card backgrounds, hierarchy from type, spacing and hairlines, colour for severity only.
 
-The footer (`app/layout.js`, every page) names both endpoints, the scope limit, and links, all in one style
-(the faint footer colour, underlined on hover), to Notes, the GitHub repository (`SITE.repo`), Contact
-(`mailto:` `SITE.contactEmail`), Ko-fi (`SITE.support`) and Privacy (`rel="nofollow"`: the page is `noindex`). On a rollout page the
+- **Grid** (`.grid`, `.thirds` in `globals.css`): twelve columns with a 24px gap, used as four modules of three. On the
+  home page and in the footer every block starts on one of the four module lines: a section has its heading in the first
+  module (the rail) and its content in the other three. A new block goes on these lines, not on columns of its own.
+- **Dividers** are full-width hairlines only: one above each section and each rollout row. The line under the last row is
+  the next section's own. The facts and the rollouts are one block, so no line parts them. A frame is for code only.
+- **Dots are the accent, used twice.** The hero figure (`Fog.js`, `lib/fog.js`): a fog of 76 000 dots (28 000 on a phone) that rises from
+  a wave like the footer's towards a knot it never quite ties, drifts in wisps, parts under the pointer and settles back
+  into the wave on scroll. Plain WebGL, no dependency, one draw call: a dot is 16 bytes that never change, and the vertex
+  shader does the rest. It runs in a worker (`lib/fog.worker.js`), because starting WebGL holds a thread long enough to
+  cost Lighthouse 25 points on the main one. It stops off screen, caps the pixel ratio at 1.5 and drops dots on a device that cannot keep up;
+  without a graphics card and under `prefers-reduced-motion` it is one still frame. The wave (`Wave.js`), the upper edge of the footer on every page: a halftone whose dots grow
+  until they merge into the footer's colour; `PAPER` there and `--paper` in `globals.css` must be the same value. It swells
+  under the pointer. Dot fields and a dot-matrix face for the data itself were tried and dropped: they were hard to read
+  and repeated what the text says.
+
+2D canvas figures (the wave) only draw: sizing, the frame loop (stopped off screen) and the still frame under
+`prefers-reduced-motion` are in `lib/useDotCanvas.js`. `--muted` and `--faint` keep at least 4.5:1 on the page's background. The product name in
+the UI is **silentship** (`silentship.dev` only as an address).
+
+The footer (`components/Footer.js`, every page) is the only light surface: a link to the subscribe form, three groups of
+links (Privacy with `rel="nofollow"`: the page is `noindex`), both endpoints and the scope limit. On a rollout page the
 visible labels of its sections are a tab and table column headers, which cannot hold a heading; visually
 hidden `<h2>` (`.sr-only`) give the page its outline ("Edges on new version", "API changes (N)" / "Files (N)")
 for screen readers and crawlers without changing the look.

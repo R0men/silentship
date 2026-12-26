@@ -92,26 +92,3 @@ export function LiveBadge() {
     </span>
   );
 }
-
-/** Tweens between values so live changes are visible instead of jumping. */
-export function AnimatedNumber({ value, format = (v) => String(Math.round(v)), duration = 900 }) {
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
-  useEffect(() => {
-    const start = performance.now();
-    const a = from.current;
-    const b = value;
-    if (a === b) return;
-    let frame;
-    const step = (now) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setShown(a + (b - a) * eased);
-      if (t < 1) frame = requestAnimationFrame(step);
-      else from.current = b;
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [value, duration]);
-  return <span suppressHydrationWarning>{format(shown)}</span>;
-}

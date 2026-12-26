@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { highlights, releaseSummary, severityPhrase } from "../../frontend/lib/format.js";
+import { highlights, releaseSummary } from "../../frontend/lib/format.js";
 
 /** Texts the site generates from release data (frontend/lib/format.js has no imports, so it runs here). */
 const release = (o) => ({
@@ -53,12 +53,5 @@ describe("release page summary", () => {
     );
     expect(s.highlights).toEqual(["Word.LineFormat: 8 members removed", "Excel.Range: 1 member with new parameters"]);
     expect(highlights(removed, 1)).toEqual(["Word.LineFormat: 8 members removed"]);
-  });
-
-  it("names severity in the home headline", () => {
-    expect(severityPhrase({ severity: "high", uniqueApiChanges: 12 })).toBe("high-severity API changes");
-    expect(severityPhrase({ severity: "high", uniqueApiChanges: 0 })).toBe("high severity");
-    expect(severityPhrase({ severity: "low", uniqueApiChanges: 3 })).toBe("no breaking API changes");
-    expect(severityPhrase({ severity: "low", uniqueApiChanges: 0 })).toBe("no public API changes");
   });
 });

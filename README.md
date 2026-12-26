@@ -21,7 +21,7 @@ tracks each new build as a **rollout** (which files, what share of edges serve i
 **public API surface** between versions, and publishes the result at
 [silentship.dev](https://silentship.dev), in [RSS](https://silentship.dev/rss.xml), through a free read-only
 [JSON API](https://silentship.dev/developers) and as email alerts (plus a Slack webhook for whoever runs an
-instance).
+instance). A [GitHub Action](https://silentship.dev/github-action) runs your add-in's own tests when a new build is out.
 
 ---
 
@@ -122,6 +122,7 @@ backend/src/
   archive/      private git archive
   notify/       alerts, email templates, Brevo, Slack
   web/          Fastify: JSON API, RSS, SSE, /health
+action/         GitHub Action: run an add-in's tests on a new Office.js build
 frontend/app/   pages, sitemap.js, robots.js, llms.txt, Open Graph image
 deploy/         deploy.sh, backup.sh, systemd units, nginx config
 docs/           architecture, setup, verification, changelog, plan
