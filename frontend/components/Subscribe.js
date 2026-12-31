@@ -81,6 +81,11 @@ export default function Subscribe() {
         <Link href="/privacy">Privacy</Link>
         <br />
         Already subscribed? <Link href="/settings">Manage your alerts</Link>
+        <br />
+        Team on Slack? Every build, beta included, through its{" "}
+        <a href="https://slack.com/help/articles/218688467-Add-RSS-feeds-to-Slack" target="_blank" rel="noopener">
+          RSS app
+        </a>
       </p>
     </form>
   );

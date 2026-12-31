@@ -99,8 +99,9 @@ Dark and flat: no card backgrounds, hierarchy from type, spacing and hairlines, 
   module (the rail) and its content in the other three. A new block goes on these lines, not on columns of its own.
 - **Dividers** are full-width hairlines only: one above each section and each rollout row. The line under the last row is
   the next section's own. The facts and the rollouts are one block, so no line parts them. A frame is for code only.
-- **Dots are the accent, used twice.** The hero figure (`Fog.js`, `lib/fog.js`): a fog of 76 000 dots (28 000 on a phone) that comes up
-  out of the dark, thickens towards a knot it never quite ties and thins again, drifts in wisps and parts under the pointer.
+- **Dots are the accent, used twice.** The hero figure (`Fog.js`, `lib/fog.js`): a fog of 70 000 dots (26 000 on a phone) that comes up
+  out of the dark and fills the whole first screen: a third of the dots drift over it in faint banks, the rest thicken in the slot (`.scene`)
+  towards a knot they never quite tie. It is dim behind the words and the nav and parts under the pointer.
   It never becomes a wave and does not react to scroll: the wave belongs to the footer. Plain WebGL, no dependency, one draw call: a dot is 16 bytes that never change, and the vertex
   shader does the rest. It runs in a worker (`lib/fog.worker.js`), because starting WebGL holds a thread long enough to
   cost Lighthouse 25 points on the main one. It stops off screen, caps the pixel ratio at 1.5 and drops dots on a device that cannot keep up;

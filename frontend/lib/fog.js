@@ -6,8 +6,8 @@
  * shader hold their thread for a quarter of a second or more. The page reports its layout and pointer.
  */
 
-const DOTS = 76000;
-const DOTS_PHONE = 28000;
+const DOTS = 70000;
+const DOTS_PHONE = 26000;
 const MAX_DPR = 1.5; // soft dots gain nothing from more pixels
 const MIN_FRAME = 11; // ms: 60-90 frames a second are enough, also on a 144 Hz screen
 const SLOW_FRAME = 24; // ms; a device that keeps missing this gets fewer dots
@@ -16,7 +16,7 @@ const BYTES = 16;
 
 const VERTEX = `
 precision highp float;
-attribute vec3 aAt;     // place along the knot; how far out in the open air; spare
+attribute vec3 aAt;     // place along the knot; in the open air, across and into the depth
 attribute vec2 aRandom;
 attribute vec3 aDir;    // a random direction
 
@@ -33,9 +33,11 @@ varying float vEdge;
 const float FOCAL = 3.4;
 
 void main() {
-  // In the open air: a wide cloud around the knot, thinner towards its edge.
-  vec3 air = aDir * vec3(2.0, 1.5, 1.4) * pow(aAt.y, 0.45);
-  float airLight = 0.4 * (1.0 - 0.75 * aAt.y);
+  // In the open air: evenly over the whole canvas, whatever its shape, at any depth.
+  float z = mix(-0.8, 2.6, aAt.z);
+  vec2 across = vec2(aAt.y, fract(aAt.x * 7.0)) * 2.0 - 1.0;
+  vec3 air = vec3((across * uHalf * 1.15 - uCenter) * (FOCAL + z) / (FOCAL * uScale), z) + aDir * 0.2 * aRandom.x;
+  float airLight = (0.14 + 0.2 * aRandom.y) * exp(-max(z, 0.0) * 0.2);
 
   // On the knot.
   float t = (aAt.x + uTime * 0.004) * 6.2831853;
@@ -44,12 +46,15 @@ void main() {
   float near = clamp((1.75 - knot.z) / 3.2, 0.0, 1.0);
   float knotLight = near * near * (0.3 + 0.75 * aRandom.y);
 
-  // In between, each dot at its own stage, carried by slow air.
+  // In between, each dot at its own stage, carried by slow air. A third never leave it: they fill the screen.
   float form = clamp(uForm * 1.6 - 0.39 * fract(aAt.x) - 0.21 * aRandom.y, 0.0, 1.0);
-  form = form * form * (3.0 - 2.0 * form);
-  float loose = 4.0 * form * (1.0 - form);
+  form = form * form * (3.0 - 2.0 * form) * smoothstep(0.25, 0.45, aRandom.x);
+  float loose = max(4.0 * form * (1.0 - form), 1.0 - form);
   vec3 p = mix(air, knot, form) + aDir * loose * (0.12 + 0.3 * aRandom.x);
   p += loose * (0.2 * sin(p.yzx * 1.9 + uTime * vec3(0.21, 0.26, 0.18)) + 0.07 * sin(p.zxy * 5.1 - uTime * vec3(0.33, 0.24, 0.29)));
+
+  // The open air gathers in banks.
+  p.xy += (1.0 - form) * 0.26 * sin(p.yx * vec2(2.1, 1.7) + uTime * vec2(0.09, -0.07) + p.z);
 
   // Wisps: a slow pattern of thick and thin air.
   float wisp = sin(p.x * 2.3 + 1.6 * sin(p.y * 1.9 + uTime * 0.17) + uTime * 0.12)
@@ -72,10 +77,11 @@ void main() {
     * (1.0 - smoothstep(uText.zw - vec2(60.0, 0.0), uText.zw + vec2(170.0, 80.0), px));
   light *= 1.0 - 0.93 * inside.x * inside.y;
   light *= clamp((uHalf.y - px.y) / 90.0, 0.0, 1.0);
+  light *= mix(0.4, 1.0, smoothstep(50.0, 130.0, px.y + uHalf.y)); // the nav
 
   // Fine grain, and one dot in a hundred a large faint blur: the softness of the fog.
   float soft = step(0.99, aRandom.x) * smoothstep(0.2, 0.7, form);
-  float sharp = (0.8 + 0.75 * aRandom.y * aRandom.y) * min(persp, 1.5);
+  float sharp = (0.8 + 0.75 * aRandom.y * aRandom.y * (0.3 + 0.7 * form)) * min(persp, 1.5);
   float size = mix(sharp + max(abs(p.z + 0.4) - 0.6, 0.0) * 0.5 * form, 46.0, soft);
   vLight = mix(min(light * 1.5, 1.2) * sharp / size, light * 0.035, soft);
   vEdge = mix(3.0, 1.0, soft);

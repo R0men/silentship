@@ -3,12 +3,12 @@
 import { useEffect, useRef } from "react";
 
 /**
- * The hero figure: fog, and nothing but fog. It comes up out of the dark, slowly thickens towards a knot it never quite
- * ties and thins again, and parts under the pointer; on scroll it leaves with the page.
+ * The hero figure: fog, and nothing but fog. It comes up out of the dark over the whole first screen, slowly thickens in
+ * the slot towards a knot it never quite ties and thins again, and parts under the pointer; on scroll it leaves with the page.
  * Without a graphics card and under prefers-reduced-motion it is one still frame; without WebGL there is no figure.
  *
  * Drawn by lib/fog.js in a worker; a browser that cannot hand a canvas to one runs the same code here. This
- * component only measures the page: the canvas is the whole hero, the slot (`.scene`) is where the fog gathers.
+ * component only measures the page: the canvas is the whole hero, the slot (`.scene`) is where the fog is thickest.
  */
 
 /** Returns `send(type, value)` and `stop()`, whichever thread the fog is on. */

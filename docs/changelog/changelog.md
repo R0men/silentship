@@ -33,6 +33,8 @@
 - **2026-12-31** — [2026-12-31.md](2026-12-31.md)
   - `[Style]` The first screen is only fog: it no longer rises from a wave or sinks into one
   - `[Bug Fix]` `/reference` lists every application, also Outlook and Visio, which have no changes yet
+  - `[Style]` The fog covers the whole first screen as a faint haze, thicker on the right
+  - `[Feature]` A line under the subscribe form: every build in Slack through its RSS app
 
 - **2026-12-26** — [2026-12-26.md](2026-12-26.md)
   - `[Feature]` GitHub Action: a new Office.js build starts an add-in's own tests; `/github-action`
