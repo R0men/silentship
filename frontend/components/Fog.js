@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 
 /**
- * The hero figure: fog. Dots risen from a wave like the footer's, on their way to a knot they never quite tie; the
- * fog slowly thickens towards it and thins again, parts under the pointer, and on scroll settles back into the wave.
+ * The hero figure: fog, and nothing but fog. It comes up out of the dark, slowly thickens towards a knot it never quite
+ * ties and thins again, and parts under the pointer; on scroll it leaves with the page.
  * Without a graphics card and under prefers-reduced-motion it is one still frame; without WebGL there is no figure.
  *
  * Drawn by lib/fog.js in a worker; a browser that cannot hand a canvas to one runs the same code here. This
@@ -64,7 +64,6 @@ function startFog(slot) {
     const y = box.top + box.height / 2;
     midX = x;
     midY = y + window.scrollY;
-    send("scroll", window.scrollY);
     send("layout", {
       width: box.width,
       height: box.height,
@@ -83,18 +82,15 @@ function startFog(slot) {
     visible = entries.at(-1).isIntersecting;
     send("visible", visible);
   });
-  const onScroll = () => visible && send("scroll", window.scrollY);
   const onPointer = (e) => visible && send("pointer", [e.clientX - midX, e.clientY + window.scrollY - midY]);
   if (!still) {
     seen.observe(canvas);
-    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointermove", onPointer, { passive: true });
   }
 
   return () => {
     resize.disconnect();
     seen.disconnect();
-    window.removeEventListener("scroll", onScroll);
     window.removeEventListener("pointermove", onPointer);
     stop();
     canvas.remove();

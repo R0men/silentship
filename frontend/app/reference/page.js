@@ -52,6 +52,8 @@ const everDocumented = (t) => t.builds.some((b) => b.documented);
 const APP_ORDER = ["Excel", "Word", "PowerPoint", "Outlook", "OneNote", "Visio", "Common"];
 const APP_LABEL = { Common: "Common API" };
 const HOSTS = APP_ORDER.slice(0, -1);
+/** Added to the "nothing yet" text of an application whose API is compared for less time than its files. */
+const TRACKED_SINCE = { Outlook: " Outlook's own API is compared since 13 December 2026." };
 /** Before the API sent `app`: the namespace decides. */
 const appOf = (t) => t.app ?? (HOSTS.includes(t.namespace) ? t.namespace : "Common");
 
@@ -181,9 +183,9 @@ export default async function ReferenceHub() {
   const older = builds.slice(OPEN_BUILDS);
   const olderApps = APP_ORDER.filter((a) => older.some((b) => b.apps.includes(a)));
   const counts = (list) => ({ all: list.length, documented: list.filter(everDocumented).length });
-  const apps = APP_ORDER.map((a) => [a, types.filter((t) => appOf(t) === a)])
-    .filter(([, list]) => list.length)
-    .map(([a, list]) => [a, APP_LABEL[a] ?? a, counts(list)]);
+  // Every application is in the filter, also one without changes: a missing name would read as "not tracked".
+  const apps = APP_ORDER.map((a) => [a, APP_LABEL[a] ?? a, counts(types.filter((t) => appOf(t) === a))]);
+  const changed = apps.filter(([, , c]) => c.all).map(([a]) => a);
 
   return (
     <article className="release">
@@ -206,6 +208,14 @@ export default async function ReferenceHub() {
 
       {builds.length ? (
         <HubFilter apps={apps} counts={counts(types)}>
+          {apps
+            .filter(([a]) => !changed.includes(a))
+            .map(([a, label]) => (
+              <div className="empty" data-for={a} key={a}>
+                <b>No {label} API changes recorded yet.</b> The {label} files are checked every 10 minutes like the
+                others; a change appears here once its rollout is confirmed.{TRACKED_SINCE[a]}
+              </div>
+            ))}
           {open.map((b) => (
             <BuildSection b={b} key={b.group} />
           ))}
@@ -226,7 +236,7 @@ export default async function ReferenceHub() {
             </details>
           )}
 
-          <section className="type-section hub-index">
+          <section className="type-section hub-index" data-apps={changed.join(" ")}>
             <h2>Every changed type, A–Z</h2>
             {namespaces.map((ns) => (
               <div

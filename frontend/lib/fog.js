@@ -3,7 +3,7 @@
  * change; where it is and how bright is worked out in the vertex shader, so a frame costs a few uniforms.
  *
  * Nothing here touches the page: it runs in a worker (fog.worker.js), because creating the context and compiling the
- * shader hold their thread for a quarter of a second or more. The page reports its layout, scroll and pointer.
+ * shader hold their thread for a quarter of a second or more. The page reports its layout and pointer.
  */
 
 const DOTS = 76000;
@@ -16,11 +16,11 @@ const BYTES = 16;
 
 const VERTEX = `
 precision highp float;
-attribute vec3 aAt;     // place along the knot; on the wave, across and into the depth
+attribute vec3 aAt;     // place along the knot; how far out in the open air; spare
 attribute vec2 aRandom;
 attribute vec3 aDir;    // a random direction
 
-uniform float uTime, uForm, uScale, uFloor, uDpr;
+uniform float uTime, uForm, uFade, uScale, uDpr;
 uniform vec2 uHalf;     // half the canvas, CSS px
 uniform vec2 uCenter;   // middle of the fog from the middle of the canvas, CSS px, y down
 uniform vec4 uText;     // the words: left, top, right, bottom, CSS px
@@ -33,13 +33,9 @@ varying float vEdge;
 const float FOCAL = 3.4;
 
 void main() {
-  // On the wave.
-  float z = mix(-0.7, 4.2, aAt.z * aAt.z);
-  float depth = (FOCAL + z) / FOCAL;
-  float x = ((aAt.y * 2.0 - 1.0) * uHalf.x * 1.15 - uCenter.x) * depth / uScale;
-  float y = uFloor + 0.16 * sin(x * 1.3 + uTime * 0.5) + 0.1 * sin(z * 2.6 - uTime * 0.6 + x * 0.6);
-  float crest = clamp((uFloor + 0.2 - y) * 2.2, 0.0, 1.0);
-  float waveLight = (0.12 + 0.7 * crest) * exp(-max(z, 0.0) * 0.42);
+  // In the open air: a wide cloud around the knot, thinner towards its edge.
+  vec3 air = aDir * vec3(2.0, 1.5, 1.4) * pow(aAt.y, 0.45);
+  float airLight = 0.4 * (1.0 - 0.75 * aAt.y);
 
   // On the knot.
   float t = (aAt.x + uTime * 0.004) * 6.2831853;
@@ -52,14 +48,14 @@ void main() {
   float form = clamp(uForm * 1.6 - 0.39 * fract(aAt.x) - 0.21 * aRandom.y, 0.0, 1.0);
   form = form * form * (3.0 - 2.0 * form);
   float loose = 4.0 * form * (1.0 - form);
-  vec3 p = mix(vec3(x, y, z), knot, form) + aDir * loose * (0.12 + 0.3 * aRandom.x);
+  vec3 p = mix(air, knot, form) + aDir * loose * (0.12 + 0.3 * aRandom.x);
   p += loose * (0.2 * sin(p.yzx * 1.9 + uTime * vec3(0.21, 0.26, 0.18)) + 0.07 * sin(p.zxy * 5.1 - uTime * vec3(0.33, 0.24, 0.29)));
 
   // Wisps: a slow pattern of thick and thin air.
   float wisp = sin(p.x * 2.3 + 1.6 * sin(p.y * 1.9 + uTime * 0.17) + uTime * 0.12)
     * sin(p.y * 2.9 + 1.4 * sin(p.x * 1.6 + p.z * 1.8 - uTime * 0.14));
   wisp = smoothstep(-0.75, 0.9, wisp);
-  float light = mix(waveLight, knotLight, form) * mix(1.0, 0.1 + 2.1 * wisp * wisp, max(loose, form));
+  float light = uFade * mix(airLight, knotLight, form) * (0.1 + 2.1 * wisp * wisp);
 
   float w = max(FOCAL + p.z, 0.2);
   float persp = FOCAL / w;
@@ -191,18 +187,16 @@ export function createFog(canvas, { still, phone, background }) {
 
   let time = still ? STILL_AT : 0;
   let box = null; // the last layout
-  let scrolled = 0;
   let visible = false;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0, power: 0 };
 
   const draw = () => {
     if (!uniform || !box) return;
-    const rise = ease(clamp01(time / 3));
-    const sink = ease(clamp01((scrolled / box.height - 0.12) / 0.6));
     const angle = 0.35 + time * 0.05;
     const [sy, cy, sx, cx] = [Math.sin(angle), Math.cos(angle), Math.sin(0.95), Math.cos(0.95)];
     gl.uniform1f(uniform.uTime, time);
-    gl.uniform1f(uniform.uForm, rise * (0.59 - 0.08 * Math.cos(time * 0.24)) * (1 - sink));
+    gl.uniform1f(uniform.uForm, 0.59 - 0.08 * Math.cos(time * 0.24));
+    gl.uniform1f(uniform.uFade, ease(clamp01(time / 2.5)));
     gl.uniform3f(uniform.uPointer, pointer.x, pointer.y, pointer.power);
     gl.uniformMatrix3fv(uniform.uTurn, false, [cy, sy * sx, -sy * cx, 0, cx, sx, sy, -cy * sx, cy * cx]);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -218,7 +212,6 @@ export function createFog(canvas, { still, phone, background }) {
     gl.uniform2f(uniform.uHalf, box.width / 2, box.height / 2);
     gl.uniform2f(uniform.uCenter, box.x, box.y);
     gl.uniform1f(uniform.uScale, box.scale);
-    gl.uniform1f(uniform.uFloor, ((box.height / 2 - box.y) * 0.8) / box.scale); // the wave's near edge meets the bottom
     gl.uniform4f(uniform.uText, ...box.text);
     draw();
   };
@@ -274,9 +267,6 @@ export function createFog(canvas, { still, phone, background }) {
     layout(next) {
       box = { ...next, dpr: Math.min(next.dpr, MAX_DPR) };
       place();
-    },
-    scroll(y) {
-      scrolled = y;
     },
     visible(on) {
       visible = on;

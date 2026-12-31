@@ -30,6 +30,10 @@
 
 ## History
 
+- **2026-12-31** — [2026-12-31.md](2026-12-31.md)
+  - `[Style]` The first screen is only fog: it no longer rises from a wave or sinks into one
+  - `[Bug Fix]` `/reference` lists every application, also Outlook and Visio, which have no changes yet
+
 - **2026-12-26** — [2026-12-26.md](2026-12-26.md)
   - `[Feature]` GitHub Action: a new Office.js build starts an add-in's own tests; `/github-action`
   - `[Style]` Home page on one grid: a headline that says what the site is for, four facts and the rollouts as one block, how it works, readable text
